@@ -1,0 +1,602 @@
+{
+  "schemaVersion": "1.0.0",
+  "moduleCount": 40,
+  "modules": {
+    "apps/api": {
+      "name": "@caracalai/api",
+      "language": "typescript",
+      "layer": "app",
+      "directDeps": [
+        "packages/admin/ts",
+        "packages/adminAudit/ts",
+        "packages/core/ts",
+        "packages/engine",
+        "packages/sdk/ts",
+        "packages/serverCore/ts"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "apps/auth": {
+      "name": "@caracalai/auth",
+      "language": "typescript",
+      "layer": "app",
+      "directDeps": [
+        "packages/core/ts",
+        "packages/engine",
+        "packages/serverCore/ts"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "apps/coordinator": {
+      "name": "@caracalai/coordinator",
+      "language": "typescript",
+      "layer": "app",
+      "directDeps": [
+        "packages/adminAudit/ts",
+        "packages/core/ts",
+        "packages/identity/ts",
+        "packages/serverCore/ts"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "apps/runtime": {
+      "name": "@caracalai/runtime",
+      "language": "typescript",
+      "layer": "app",
+      "directDeps": [
+        "packages/engine",
+        "packages/serverCore/ts"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "apps/web": {
+      "name": "@caracalai/web",
+      "language": "typescript",
+      "layer": "frontend",
+      "directDeps": [],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/adapters/asgi/python": {
+      "name": "caracalai-asgi",
+      "language": "python",
+      "layer": "client",
+      "directDeps": [
+        "packages/revocation/python",
+        "packages/verify/python"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/adapters/express/ts": {
+      "name": "@caracalai/express",
+      "language": "typescript",
+      "layer": "client",
+      "directDeps": [
+        "packages/identity/ts",
+        "packages/sdk/ts",
+        "packages/verify/ts"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/adapters/fastmcp/python": {
+      "name": "caracalai-fastmcp",
+      "language": "python",
+      "layer": "client",
+      "directDeps": [
+        "packages/identity/python",
+        "packages/revocation/python",
+        "packages/verify/python"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/adapters/fastmcp/ts": {
+      "name": "@caracalai/fastmcp",
+      "language": "typescript",
+      "layer": "client",
+      "directDeps": [
+        "packages/core/ts",
+        "packages/verify/ts"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/adapters/nethttp/go": {
+      "name": "github.com/garudex-labs/caracal/packages/adapters/nethttp/go",
+      "language": "go",
+      "layer": "client",
+      "directDeps": [
+        "packages/core/go",
+        "packages/identity/go",
+        "packages/revocation/go",
+        "packages/verify/go"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/admin/go": {
+      "name": "github.com/garudex-labs/caracal/packages/admin/go",
+      "language": "go",
+      "layer": "client",
+      "directDeps": [
+        "packages/core/go"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/admin/python": {
+      "name": "caracalai-admin",
+      "language": "python",
+      "layer": "client",
+      "directDeps": [
+        "packages/core/python"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/admin/ts": {
+      "name": "@caracalai/admin",
+      "language": "typescript",
+      "layer": "client",
+      "directDeps": [
+        "packages/core/ts"
+      ],
+      "directDependents": [
+        "apps/api",
+        "packages/engine"
+      ],
+      "transitiveDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/runtime",
+        "packages/engine"
+      ]
+    },
+    "packages/adminAudit/ts": {
+      "name": "@caracalai/admin-audit",
+      "language": "typescript",
+      "layer": "foundation",
+      "directDeps": [],
+      "directDependents": [
+        "apps/api",
+        "apps/coordinator"
+      ],
+      "transitiveDependents": [
+        "apps/api",
+        "apps/coordinator"
+      ]
+    },
+    "packages/backends/redis/go": {
+      "name": "github.com/garudex-labs/caracal/packages/backends/redis/go",
+      "language": "go",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/core/go",
+        "packages/revocation/go"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/backends/redis/python": {
+      "name": "caracalai-revocation-redis",
+      "language": "python",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/revocation/python"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/backends/redis/ts": {
+      "name": "@caracalai/revocation-redis",
+      "language": "typescript",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/core/ts",
+        "packages/revocation/ts"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/core/go": {
+      "name": "github.com/garudex-labs/caracal/packages/core/go",
+      "language": "go",
+      "layer": "foundation",
+      "directDeps": [],
+      "directDependents": [
+        "packages/adapters/nethttp/go",
+        "packages/admin/go",
+        "packages/backends/redis/go",
+        "packages/identity/go",
+        "packages/verify/go",
+        "services/audit",
+        "services/gateway",
+        "services/sts"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/nethttp/go",
+        "packages/admin/go",
+        "packages/backends/redis/go",
+        "packages/identity/go",
+        "packages/verify/go",
+        "services/audit",
+        "services/gateway",
+        "services/sts"
+      ]
+    },
+    "packages/core/python": {
+      "name": "caracalai-core",
+      "language": "python",
+      "layer": "foundation",
+      "directDeps": [],
+      "directDependents": [
+        "packages/admin/python",
+        "packages/identity/python"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/asgi/python",
+        "packages/adapters/fastmcp/python",
+        "packages/admin/python",
+        "packages/identity/python",
+        "packages/sdk/python",
+        "packages/verify/python"
+      ]
+    },
+    "packages/core/ts": {
+      "name": "@caracalai/core",
+      "language": "typescript",
+      "layer": "foundation",
+      "directDeps": [],
+      "directDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/coordinator",
+        "packages/adapters/fastmcp/ts",
+        "packages/admin/ts",
+        "packages/backends/redis/ts",
+        "packages/engine",
+        "packages/identity/ts",
+        "packages/oauth/ts",
+        "packages/serverCore/ts"
+      ],
+      "transitiveDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/coordinator",
+        "apps/runtime",
+        "packages/adapters/express/ts",
+        "packages/adapters/fastmcp/ts",
+        "packages/admin/ts",
+        "packages/backends/redis/ts",
+        "packages/engine",
+        "packages/identity/ts",
+        "packages/oauth/ts",
+        "packages/sdk/ts",
+        "packages/serverCore/ts",
+        "packages/verify/ts"
+      ]
+    },
+    "packages/engine": {
+      "name": "@caracalai/engine",
+      "language": "typescript",
+      "layer": "client",
+      "directDeps": [
+        "packages/admin/ts",
+        "packages/core/ts",
+        "packages/oauth/ts",
+        "packages/sdk/ts",
+        "packages/serverCore/ts"
+      ],
+      "directDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/runtime"
+      ],
+      "transitiveDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/runtime"
+      ]
+    },
+    "packages/identity/go": {
+      "name": "github.com/garudex-labs/caracal/packages/identity/go",
+      "language": "go",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/core/go"
+      ],
+      "directDependents": [
+        "packages/adapters/nethttp/go",
+        "packages/verify/go",
+        "services/gateway"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/nethttp/go",
+        "packages/verify/go",
+        "services/gateway"
+      ]
+    },
+    "packages/identity/python": {
+      "name": "caracalai-identity",
+      "language": "python",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/core/python"
+      ],
+      "directDependents": [
+        "packages/adapters/fastmcp/python",
+        "packages/sdk/python",
+        "packages/verify/python"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/asgi/python",
+        "packages/adapters/fastmcp/python",
+        "packages/sdk/python",
+        "packages/verify/python"
+      ]
+    },
+    "packages/identity/ts": {
+      "name": "@caracalai/identity",
+      "language": "typescript",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/core/ts"
+      ],
+      "directDependents": [
+        "apps/coordinator",
+        "packages/adapters/express/ts",
+        "packages/verify/ts"
+      ],
+      "transitiveDependents": [
+        "apps/coordinator",
+        "packages/adapters/express/ts",
+        "packages/adapters/fastmcp/ts",
+        "packages/verify/ts"
+      ]
+    },
+    "packages/oauth/go": {
+      "name": "github.com/garudex-labs/caracal/packages/oauth/go",
+      "language": "go",
+      "layer": "protocol",
+      "directDeps": [],
+      "directDependents": [
+        "packages/sdk/go"
+      ],
+      "transitiveDependents": [
+        "packages/sdk/go"
+      ]
+    },
+    "packages/oauth/python": {
+      "name": "caracalai-oauth",
+      "language": "python",
+      "layer": "protocol",
+      "directDeps": [],
+      "directDependents": [
+        "packages/sdk/python"
+      ],
+      "transitiveDependents": [
+        "packages/sdk/python"
+      ]
+    },
+    "packages/oauth/ts": {
+      "name": "@caracalai/oauth",
+      "language": "typescript",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/core/ts"
+      ],
+      "directDependents": [
+        "packages/engine",
+        "packages/sdk/ts"
+      ],
+      "transitiveDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/runtime",
+        "packages/adapters/express/ts",
+        "packages/engine",
+        "packages/sdk/ts"
+      ]
+    },
+    "packages/revocation/go": {
+      "name": "github.com/garudex-labs/caracal/packages/revocation/go",
+      "language": "go",
+      "layer": "protocol",
+      "directDeps": [],
+      "directDependents": [
+        "packages/adapters/nethttp/go",
+        "packages/backends/redis/go",
+        "packages/verify/go"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/nethttp/go",
+        "packages/backends/redis/go",
+        "packages/verify/go"
+      ]
+    },
+    "packages/revocation/python": {
+      "name": "caracalai-revocation",
+      "language": "python",
+      "layer": "protocol",
+      "directDeps": [],
+      "directDependents": [
+        "packages/adapters/asgi/python",
+        "packages/adapters/fastmcp/python",
+        "packages/backends/redis/python",
+        "packages/verify/python"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/asgi/python",
+        "packages/adapters/fastmcp/python",
+        "packages/backends/redis/python",
+        "packages/verify/python"
+      ]
+    },
+    "packages/revocation/ts": {
+      "name": "@caracalai/revocation",
+      "language": "typescript",
+      "layer": "protocol",
+      "directDeps": [],
+      "directDependents": [
+        "packages/backends/redis/ts",
+        "packages/verify/ts"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/express/ts",
+        "packages/adapters/fastmcp/ts",
+        "packages/backends/redis/ts",
+        "packages/verify/ts"
+      ]
+    },
+    "packages/sdk/go": {
+      "name": "github.com/garudex-labs/caracal/packages/sdk/go",
+      "language": "go",
+      "layer": "client",
+      "directDeps": [
+        "packages/oauth/go"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/sdk/python": {
+      "name": "caracalai-sdk",
+      "language": "python",
+      "layer": "client",
+      "directDeps": [
+        "packages/identity/python",
+        "packages/oauth/python"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "packages/sdk/ts": {
+      "name": "@caracalai/sdk",
+      "language": "typescript",
+      "layer": "client",
+      "directDeps": [
+        "packages/oauth/ts"
+      ],
+      "directDependents": [
+        "apps/api",
+        "packages/adapters/express/ts",
+        "packages/engine"
+      ],
+      "transitiveDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/runtime",
+        "packages/adapters/express/ts",
+        "packages/engine"
+      ]
+    },
+    "packages/serverCore/ts": {
+      "name": "@caracalai/server-core",
+      "language": "typescript",
+      "layer": "foundation",
+      "directDeps": [
+        "packages/core/ts"
+      ],
+      "directDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/coordinator",
+        "apps/runtime",
+        "packages/engine"
+      ],
+      "transitiveDependents": [
+        "apps/api",
+        "apps/auth",
+        "apps/coordinator",
+        "apps/runtime",
+        "packages/engine"
+      ]
+    },
+    "packages/verify/go": {
+      "name": "github.com/garudex-labs/caracal/packages/verify/go",
+      "language": "go",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/core/go",
+        "packages/identity/go",
+        "packages/revocation/go"
+      ],
+      "directDependents": [
+        "packages/adapters/nethttp/go"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/nethttp/go"
+      ]
+    },
+    "packages/verify/python": {
+      "name": "caracalai-verify",
+      "language": "python",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/identity/python",
+        "packages/revocation/python"
+      ],
+      "directDependents": [
+        "packages/adapters/asgi/python",
+        "packages/adapters/fastmcp/python"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/asgi/python",
+        "packages/adapters/fastmcp/python"
+      ]
+    },
+    "packages/verify/ts": {
+      "name": "@caracalai/verify",
+      "language": "typescript",
+      "layer": "protocol",
+      "directDeps": [
+        "packages/identity/ts",
+        "packages/revocation/ts"
+      ],
+      "directDependents": [
+        "packages/adapters/express/ts",
+        "packages/adapters/fastmcp/ts"
+      ],
+      "transitiveDependents": [
+        "packages/adapters/express/ts",
+        "packages/adapters/fastmcp/ts"
+      ]
+    },
+    "services/audit": {
+      "name": "github.com/garudex-labs/caracal/audit",
+      "language": "go",
+      "layer": "service",
+      "directDeps": [
+        "packages/core/go"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "services/gateway": {
+      "name": "github.com/garudex-labs/caracal/gateway",
+      "language": "go",
+      "layer": "service",
+      "directDeps": [
+        "packages/core/go",
+        "packages/identity/go"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    },
+    "services/sts": {
+      "name": "github.com/garudex-labs/caracal/sts",
+      "language": "go",
+      "layer": "service",
+      "directDeps": [
+        "packages/core/go"
+      ],
+      "directDependents": [],
+      "transitiveDependents": []
+    }
+  }
+}

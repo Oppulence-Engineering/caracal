@@ -41,7 +41,7 @@ type RunManifestResponse struct {
 func (s *Server) authenticateRunWorkload(ctx context.Context, workloadID, secret string) (authenticated, known *Workload) {
 	workload, err := s.db.GetWorkloadByID(ctx, workloadID)
 	if err != nil || workload.SecretHash == "" {
-		verifyArgon2id("", secret)
+		s.secretVerifier.verifyDummy(ctx, secret)
 		return nil, nil
 	}
 	if !s.secretVerifier.verify(ctx, workload.SecretHash, secret) {

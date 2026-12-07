@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-07T07:21:22.782Z",
+  "generationDurationMs": 976,
+  "measuredGuarantees": {
+    "registryValidationOk": true,
+    "registeredGoldenPaths": 14,
+    "protectedGoldenPaths": 14,
+    "registeredInvariants": 20,
+    "invariantsWithPositiveAndNegativeTests": 20,
+    "registeredRegressions": 15,
+    "architecturalEnforcementOk": true,
+    "architecturalViolations": 0,
+    "filesCheckedByArchitecture": 406,
+    "formalVerificationOk": true,
+    "formalModelsVerified": 4,
+    "formalTotalStatesExplored": 1750,
+    "staticMigrationVerificationOk": true,
+    "verificationIntegrityOk": true,
+    "integrityViolations": 0,
+    "mutationTestingMeasured": true,
+    "mutationOverallScore": 100,
+    "mutationKilled": 15,
+    "mutationTotal": 15,
+    "survivingMutations": [],
+    "performanceBudgetsMeasured": true,
+    "performanceBudgetViolations": 0,
+    "changeImpactAccuracyOk": true,
+    "impactAccuracyChecks": [
+      {
+        "scenario": "unrelated_doc_change",
+        "expected": "tier=0, docOnly=true",
+        "passed": true
+      },
+      {
+        "scenario": "shared_server_core_change",
+        "expected": "tier>=2, selects GP-AUTH-002 + GP-API-001 + GP-COORD-001",
+        "passed": true
+      }
+    ],
+    "unregisteredCriticalFiles": []
+  },
+  "inferredCoverage": {
+    "ciLiveE2eScripts": [
+      "tests/typescript/e2e/protected-resource.mjs",
+      "tests/typescript/e2e/agent-launch.mjs",
+      "tests/go/e2e/sts_exchange_test.go"
+    ],
+    "ciPostgresIntegrationSuites": [
+      "tests/typescript/integration/api/postgres-migrations.test.ts",
+      "tests/typescript/integration/api/postgres-reliability.test.ts",
+      "tests/typescript/integration/postgres/schema.test.ts"
+    ],
+    "note": "Live PostgreSQL, Redis, Docker Compose, and Kubernetes Helm E2E suites execute in GitHub Actions jobs (postgres, e2e, helmInstall) where ephemeral infrastructure is provisioned."
+  },
+  "unverifiedBehaviorAndGaps": {
+    "goldenPathsWithoutTlaSpec": [
+      "GP-AUTH-001",
+      "GP-AUTH-002",
+      "GP-API-001",
+      "GP-API-002",
+      "GP-API-003",
+      "GP-COORD-001",
+      "GP-GW-001",
+      "GP-AUDIT-001",
+      "GP-SDK-001"
+    ],
+    "missingE2eCoverage": [],
+    "openAuditRisks": [
+      {
+        "id": "RISK-016",
+        "severity": "high",
+        "module": "infra/postgres + apps/coordinator",
+        "title": "Stock schema grants lack DELETE on delegation_edges/caracal_outbox and UPDATE on applications for caracalcoordinator"
+      },
+      {
+        "id": "RISK-017",
+        "severity": "high",
+        "module": "infra/postgres + apps/api",
+        "title": "Missing PostgreSQL RLS policies on workloads, notification_sinks, notification_deliveries, and operator_conversation_counters"
+      },
+      {
+        "id": "RISK-018",
+        "severity": "high",
+        "module": "apps/api",
+        "title": "BuiltinSecretBackend queries outer DB pool inside withTransaction causing potential pool self-deadlock and non-atomic secret custody"
+      },
+      {
+        "id": "RISK-019",
+        "severity": "high",
+        "module": "services/audit",
+        "title": "RehashChains executes UPDATE audit_events without UPDATE grant on caracalaudit, and s3-bucket-policy.json denies all PutObject"
+      },
+      {
+        "id": "RISK-020",
+        "severity": "high",
+        "module": "services/sts",
+        "title": "STS Redis stream consumers replay pending entries only at startup and lack periodic PEL reaper"
+      },
+      {
+        "id": "RISK-021",
+        "severity": "medium",
+        "module": "apps/api + apps/coordinator",
+        "title": "Two separate outbox tables (event_outbox vs caracal_outbox) with different locking semantics"
+      },
+      {
+        "id": "RISK-022",
+        "severity": "medium",
+        "module": "apps/coordinator",
+        "title": "GET /metrics auth conflict between OPERATOR_TOKEN_PATHS and METRICS_BEARER in published mode"
+      },
+      {
+        "id": "RISK-023",
+        "severity": "medium",
+        "module": "apps/api",
+        "title": "Zone-scoped admin tokens on POST /v1/policies/validate fail RLS on admin_audit_events (zone_id = NULL) and notification fan-out can drop events"
+      },
+      {
+        "id": "RISK-024",
+        "severity": "medium",
+        "module": "packages/adminAudit",
+        "title": "Admin audit hashes JSON.stringify(payloadJson) before PostgreSQL jsonb key reordering"
+      }
+    ],
+    "resolvedAuditRisksCount": 15,
+    "flakyTestsTracked": 0,
+    "platformControlLimitations": [
+      "GitHub repository branch protection, merge queues, and admin bypass controls are configured in GitHub Settings outside git-tracked files.",
+      "Full browser visual screenshot diffing requires a live running web+auth+api stack."
+    ]
+  }
+}

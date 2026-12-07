@@ -1,0 +1,225 @@
+{
+  "schemaVersion": "1.0.0",
+  "invariants": [
+    {
+      "id": "INV-001",
+      "name": "NoBootstrapEscalationOnAccountBound401",
+      "statement": "Account-bound Console BFF requests never retry with the unbound bootstrap admin token on 401, and any API request carrying x-caracal-account must verify its MAC and enforce zone ownership.",
+      "enforcementLayer": "domain+api-auth",
+      "goldenPaths": ["GP-AUTH-002", "GP-API-001"],
+      "positiveTests": ["tests/typescript/unit/auth/proxyCredential.test.ts"],
+      "negativeTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008"]
+    },
+    {
+      "id": "INV-002",
+      "name": "DiagnosticsTopologyAlwaysRedacted",
+      "statement": "Console diagnostics responses strip internal service topology URLs on both cache misses and cache hits.",
+      "enforcementLayer": "domain",
+      "goldenPaths": ["GP-AUTH-002"],
+      "positiveTests": ["tests/typescript/unit/auth/diagnostics.test.ts"],
+      "negativeTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008"]
+    },
+    {
+      "id": "INV-003",
+      "name": "ProxyPathConfinementNoTraversal",
+      "statement": "All Console BFF upstream proxy URLs (including handleControlToken) validate route identifiers and enforce safeTarget prefix confinement, rejecting path traversal.",
+      "enforcementLayer": "domain",
+      "goldenPaths": ["GP-AUTH-002"],
+      "positiveTests": ["tests/typescript/unit/auth/security.test.ts"],
+      "negativeTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008"]
+    },
+    {
+      "id": "INV-004",
+      "name": "AllowlistFailClosedOnCorruption",
+      "statement": "Unreadable or malformed operator allowlist files always deny access regardless of openRegistration, keys match case-insensitively, and web clients intercept 403 access_denied across both single and list endpoints.",
+      "enforcementLayer": "domain+ui",
+      "goldenPaths": ["GP-AUTH-001"],
+      "positiveTests": ["tests/typescript/unit/auth/allowlist.test.ts", "tests/typescript/unit/web/goldenPathUx.test.tsx"],
+      "negativeTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts", "tests/typescript/unit/web/goldenPathUx.test.tsx"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-004", "ADR-008"]
+    },
+    {
+      "id": "INV-005",
+      "name": "DelegationStrictAttenuationAndNoLapsedRootEscalation",
+      "statement": "Child delegation edges strictly narrow parent scopes, resources, TTL, and hop count, remain acyclic, and fail closed when an explicit parent_edge_id is no longer active.",
+      "enforcementLayer": "domain+database",
+      "goldenPaths": ["GP-COORD-002"],
+      "positiveTests": ["tests/typescript/unit/orchestration/coordinator/routes/delegations.test.ts", "tests/typescript/unit/verification/formalSpecs.test.ts"],
+      "negativeTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts", "tests/typescript/unit/verification/formalSpecs.test.ts"],
+      "specifications": ["verification/formal/DelegationGraph.tla"],
+      "adrs": ["ADR-004", "ADR-006", "ADR-009"]
+    },
+    {
+      "id": "INV-006",
+      "name": "InvocationStateMachineValidityAndLiveness",
+      "statement": "Invocations obey the canonical transition table, retryable failed invocations can be canceled, service sessions are supported, and overdue cancel_requested invocations resolve to canceled.",
+      "enforcementLayer": "domain+database",
+      "goldenPaths": ["GP-COORD-003"],
+      "positiveTests": ["tests/typescript/unit/orchestration/coordinator/routes/invocations.test.ts", "tests/typescript/unit/verification/formalSpecs.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/formalSpecs.test.ts", "tests/typescript/unit/verification/concurrency.test.ts"],
+      "specifications": ["verification/formal/InvocationLifecycle.tla"],
+      "adrs": ["ADR-006", "ADR-009"]
+    },
+    {
+      "id": "INV-007",
+      "name": "IdempotencyDigestConflictAndAtMostOnce",
+      "statement": "Idempotency keys replay identical canonical request digests and reject conflicting payloads with 409 under per-key advisory locking.",
+      "enforcementLayer": "domain+database",
+      "goldenPaths": ["GP-COORD-003"],
+      "positiveTests": ["tests/typescript/unit/orchestration/coordinator/idempotency.test.ts", "tests/typescript/unit/verification/propertyBoundaries.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/concurrency.test.ts", "tests/typescript/unit/verification/propertyBoundaries.test.ts"],
+      "specifications": ["verification/formal/InvocationLifecycle.tla"],
+      "adrs": ["ADR-009"]
+    },
+    {
+      "id": "INV-008",
+      "name": "DelegationEpochMonotonicity",
+      "statement": "Every delegation graph creation, expiration, or revocation strictly increments delegation_graph_epochs.epoch for the affected zone.",
+      "enforcementLayer": "database+domain",
+      "goldenPaths": ["GP-COORD-001", "GP-COORD-002"],
+      "positiveTests": ["tests/typescript/unit/verification/formalSpecs.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/formalSpecs.test.ts"],
+      "specifications": ["verification/formal/DelegationGraph.tla"],
+      "adrs": ["ADR-006", "ADR-009"]
+    },
+    {
+      "id": "INV-009",
+      "name": "TokenUseAudienceSeparationAndBoundedSecretVerify",
+      "statement": "Session, gateway, and resource mandates enforce strict use/audience separation, and all Argon2id verifications (including dummy unknown-workload derivations) run inside bounded concurrency slots.",
+      "enforcementLayer": "sts+gateway+sdk",
+      "goldenPaths": ["GP-STS-001", "GP-GW-001", "GP-SDK-001"],
+      "positiveTests": ["tests/source/go/services/sts/internal/exchange_flow_test.go", "tests/typescript/unit/verify/authenticate.test.ts"],
+      "negativeTests": ["tests/source/go/services/sts/internal/security_regression_test.go", "tests/typescript/contract/interoperability/parity.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008", "ADR-009"]
+    },
+    {
+      "id": "INV-010",
+      "name": "ThreeLanguageSdkVerificationParity",
+      "statement": "TypeScript, Go, and Python SDKs produce identical accept/reject decisions for valid mandates, malformed target/delegation_path, explicit graph_epoch == 0, empty scope, and Bearer extraction.",
+      "enforcementLayer": "cross-language-sdk",
+      "goldenPaths": ["GP-SDK-001"],
+      "positiveTests": ["tests/typescript/contract/interoperability/parity.test.ts"],
+      "negativeTests": ["tests/typescript/contract/interoperability/parity.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-010"]
+    },
+    {
+      "id": "INV-011",
+      "name": "AuditHashChainTamperEvidence",
+      "statement": "Audit and admin-audit hash chains maintain sequential per-zone chain_seq and cryptographic prev_content_sha256/HMAC linkage.",
+      "enforcementLayer": "database+audit-service",
+      "goldenPaths": ["GP-AUDIT-001", "GP-API-001", "GP-COORD-001"],
+      "positiveTests": ["services/audit/internal/content_hash_test.go", "tests/typescript/unit/orchestration/coordinator/audit-head.test.ts"],
+      "negativeTests": ["services/audit/internal/security_regression_test.go"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-007", "ADR-011"]
+    },
+    {
+      "id": "INV-012",
+      "name": "RegoAdopterPoliciesCannotShadowResult",
+      "statement": "Adopter Rego data documents must declare package caracal.authz with # caracal:data-document, only allowed data roots, no forbidden builtins, and no result rule (including indexed/ref-head forms).",
+      "enforcementLayer": "domain+sts-opa",
+      "goldenPaths": ["GP-API-003"],
+      "positiveTests": ["tests/typescript/unit/api/rego.test.ts"],
+      "negativeTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts", "tests/typescript/unit/verification/propertyBoundaries.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008"]
+    },
+    {
+      "id": "INV-013",
+      "name": "ReadAndApproveTokensCannotReadPlaintextSecrets",
+      "statement": "Admin tokens with read or approve capability are denied access to plaintext application client-secret and workload secret endpoints.",
+      "enforcementLayer": "api-auth",
+      "goldenPaths": ["GP-API-002"],
+      "positiveTests": ["tests/typescript/unit/api/auth.test.ts"],
+      "negativeTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008"]
+    },
+    {
+      "id": "INV-014",
+      "name": "ForwardOnlyExpandSafeMigrationsAndParameterizedSql",
+      "statement": "Migrations remain forward-only, expand-safe, and frozen after release; SQL queries use parameterized arrays/bindings without raw string interpolation.",
+      "enforcementLayer": "database+ci",
+      "goldenPaths": ["GP-API-001", "GP-API-002", "GP-API-003", "GP-API-004", "GP-AUDIT-001"],
+      "positiveTests": ["tests/typescript/unit/verification/migrationSafety.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/migrationSafety.test.ts", "tests/typescript/unit/verification/architectureEnforcement.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-007"]
+    },
+    {
+      "id": "INV-015",
+      "name": "OutboxGenerationFencing",
+      "statement": "Outbox dispatch acknowledgements and retries fence on locked_by and attempts generation so stale lease holders cannot clobber re-claimed records.",
+      "enforcementLayer": "domain+database",
+      "goldenPaths": ["GP-API-005"],
+      "positiveTests": ["tests/typescript/unit/api/outbox.test.ts", "tests/typescript/unit/verification/formalSpecs.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/formalSpecs.test.ts", "tests/typescript/unit/verification/concurrency.test.ts"],
+      "specifications": ["verification/formal/OutboxFencing.tla"],
+      "adrs": ["ADR-006", "ADR-009"]
+    },
+    {
+      "id": "INV-016",
+      "name": "GovernedAgentLaunchFailClosed",
+      "statement": "Governed agent launches require valid sandbox/host policy, distinct model/tool resources, and fail closed on tool decision timeout or lease loss.",
+      "enforcementLayer": "engine+runtime",
+      "goldenPaths": ["GP-SDK-001"],
+      "positiveTests": ["tests/typescript/unit/engine/agentLaunch.test.ts", "tests/typescript/unit/engine/agentBroker.test.ts"],
+      "negativeTests": ["tests/typescript/unit/engine/agentLaunch.test.ts", "tests/typescript/unit/engine/agentBroker.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008"]
+    },
+    {
+      "id": "INV-017",
+      "name": "StepUpApprovalSingleUseAndPolicyBound",
+      "statement": "Step-up approvals are consumed at most once, bound to the evaluated OPA policy bundle, and rejected if the active policy changes before consumption.",
+      "enforcementLayer": "sts+database",
+      "goldenPaths": ["GP-STS-001", "GP-API-004"],
+      "positiveTests": ["tests/typescript/unit/verification/formalSpecs.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/formalSpecs.test.ts", "tests/typescript/unit/verification/concurrency.test.ts"],
+      "specifications": ["verification/formal/StepUpApproval.tla"],
+      "adrs": ["ADR-006", "ADR-008", "ADR-009"]
+    },
+    {
+      "id": "INV-018",
+      "name": "GatewayMidStreamRevocationAndReplayFailClosed",
+      "statement": "Gateway streaming proxy re-checks revocation anchors after reading upstream bytes before flushing chunks, and fails closed on stale revocation snapshots or JTI replay.",
+      "enforcementLayer": "gateway",
+      "goldenPaths": ["GP-GW-001"],
+      "positiveTests": ["tests/source/go/services/gateway/internal/sts_deployment_test.go"],
+      "negativeTests": ["tests/source/go/services/gateway/internal/security_regression_test.go"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-008", "ADR-009"]
+    },
+    {
+      "id": "INV-019",
+      "name": "VerificationInfrastructureAndAgentsInstructionsIntegrity",
+      "statement": "Protected verification scripts, registries, thresholds, CI gates, pre-existing .claude/CLAUDE.md rules, and mandatory AGENTS.md verification requirements cannot be silently weakened or deleted.",
+      "enforcementLayer": "ci+static-analysis",
+      "goldenPaths": ["GP-API-001"],
+      "positiveTests": ["tests/typescript/unit/verification/verificationIntegrity.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/verificationIntegrity.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-012"]
+    },
+    {
+      "id": "INV-020",
+      "name": "SingleCanonicalSourceOfTruthForSharedSecurityPredicates",
+      "statement": "Shared security predicates (ACCOUNT_ASSERTION_HEADER, isSystemZoneRecord, isApprovalDecisionPath, isSecretReadPath, ROUTE_ID_PATTERN, redisMinuteBucket/redisTimeMs) are owned solely by @caracalai/server-core.",
+      "enforcementLayer": "static-analysis",
+      "goldenPaths": ["GP-AUTH-001", "GP-AUTH-002", "GP-API-001", "GP-COORD-001"],
+      "positiveTests": ["tests/typescript/unit/verification/architectureEnforcement.test.ts"],
+      "negativeTests": ["tests/typescript/unit/verification/architectureEnforcement.test.ts"],
+      "specifications": ["verification/audit/codebaseAudit.md"],
+      "adrs": ["ADR-001", "ADR-003"]
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1.0.0",
+  "specifications": [
+    {
+      "id": "SPEC-DELEGATION-001",
+      "name": "DelegationGraph",
+      "tlaFile": "verification/formal/DelegationGraph.tla",
+      "goldenPaths": ["GP-COORD-002"],
+      "invariants": ["INV-005", "INV-008"],
+      "protectedImplementationFiles": [
+        "apps/coordinator/src/routes/delegations.ts",
+        "apps/coordinator/src/delegationEpochs.ts",
+        "services/sts/internal/db.go"
+      ],
+      "conformanceTests": [
+        "tests/typescript/unit/verification/formalSpecs.test.ts",
+        "tests/typescript/unit/orchestration/coordinator/routes/delegations.test.ts"
+      ],
+      "boundsAndAssumptions": {
+        "sessions": 3,
+        "scopes": ["read", "write"],
+        "maxHops": 2,
+        "maxEdges": 2,
+        "assumptions": [
+          "Delegation creation and revocation execute inside PostgreSQL transactions under zone advisory lock delegation:<zoneId>.",
+          "Bounded model exhaustively explores all states up to 3 sessions, 2 scope lattice levels, maxHops=2, maxEdges=2; implementation enforces MAX_DEPTH=10 and composite zone FKs."
+        ]
+      },
+      "negativeDefectiveModels": [
+        {
+          "id": "NEG-DELEGATION-LAPSED-PARENT",
+          "defect": "Allowing CreateChildEdge to silently create a root edge when parent_edge_id is no longer active (RISK-005)",
+          "expectedViolatedInvariant": "AttenuationHolds"
+        },
+        {
+          "id": "NEG-DELEGATION-NO-EPOCH-BUMP",
+          "defect": "Omitting delegation_graph_epochs increment on edge revocation",
+          "expectedViolatedInvariant": "EpochMonotonic"
+        }
+      ]
+    },
+    {
+      "id": "SPEC-INVOCATION-001",
+      "name": "InvocationLifecycle",
+      "tlaFile": "verification/formal/InvocationLifecycle.tla",
+      "goldenPaths": ["GP-COORD-003"],
+      "invariants": ["INV-006", "INV-007"],
+      "protectedImplementationFiles": [
+        "apps/coordinator/src/routes/invocations.ts",
+        "apps/coordinator/src/jobs/deadline-enforcer.ts",
+        "apps/coordinator/src/idempotency.ts"
+      ],
+      "conformanceTests": [
+        "tests/typescript/unit/verification/formalSpecs.test.ts",
+        "tests/typescript/unit/orchestration/coordinator/routes/invocations.test.ts",
+        "tests/typescript/unit/orchestration/coordinator/jobs/deadline-enforcer.test.ts"
+      ],
+      "boundsAndAssumptions": {
+        "maxAttempts": 3,
+        "assumptions": [
+          "Single invocation state machine under row-level FOR UPDATE locking.",
+          "Deadline enforcer runs periodically against status IN ('running', 'cancel_requested')."
+        ]
+      },
+      "negativeDefectiveModels": [
+        {
+          "id": "NEG-INVOCATION-WEDGED-CANCEL",
+          "defect": "DeadlineExpire ignores cancel_requested state leaving crashed workers permanently wedged (RISK-006)",
+          "expectedViolatedInvariant": "CancelRequestedDeadlineLiveness"
+        },
+        {
+          "id": "NEG-INVOCATION-UNBOUNDED-RETRY",
+          "defect": "Start omits attempts < MaxAttempts check",
+          "expectedViolatedInvariant": "AttemptsBounded"
+        }
+      ]
+    },
+    {
+      "id": "SPEC-STEPUP-001",
+      "name": "StepUpApproval",
+      "tlaFile": "verification/formal/StepUpApproval.tla",
+      "goldenPaths": ["GP-STS-001", "GP-API-004"],
+      "invariants": ["INV-017"],
+      "protectedImplementationFiles": [
+        "services/sts/internal/stepup.go",
+        "services/sts/internal/exchange.go",
+        "apps/api/src/routes/approvals.ts"
+      ],
+      "conformanceTests": [
+        "tests/typescript/unit/verification/formalSpecs.test.ts",
+        "tests/typescript/unit/verification/concurrency.test.ts"
+      ],
+      "boundsAndAssumptions": {
+        "policyVersions": ["v1", "v2"],
+        "assumptions": [
+          "Step-up approval consumption executes via atomic conditional UPDATE in PostgreSQL.",
+          "Model abstracts cryptographic hash binding into exact PolicyVersions equality."
+        ]
+      },
+      "negativeDefectiveModels": [
+        {
+          "id": "NEG-STEPUP-POLICY-DRIFT",
+          "defect": "Consuming an approval bound to v1 after policy reloaded to v2 (RISK-012)",
+          "expectedViolatedInvariant": "PolicyBindingImmutable"
+        },
+        {
+          "id": "NEG-STEPUP-DOUBLE-CONSUME",
+          "defect": "Allowing an approved challenge to be consumed twice concurrently",
+          "expectedViolatedInvariant": "AtMostOnceConsume"
+        }
+      ]
+    },
+    {
+      "id": "SPEC-OUTBOX-001",
+      "name": "OutboxFencing",
+      "tlaFile": "verification/formal/OutboxFencing.tla",
+      "goldenPaths": ["GP-API-005"],
+      "invariants": ["INV-015"],
+      "protectedImplementationFiles": [
+        "apps/api/src/outbox.ts"
+      ],
+      "conformanceTests": [
+        "tests/typescript/unit/verification/formalSpecs.test.ts",
+        "tests/typescript/unit/verification/concurrency.test.ts",
+        "tests/typescript/unit/api/outbox.test.ts"
+      ],
+      "boundsAndAssumptions": {
+        "workers": 2,
+        "maxAttempts": 3,
+        "assumptions": [
+          "Models single outbox row claimed concurrently by 2 workers with lease expiry and attempts fencing.",
+          "Redis XADD at-least-once delivery is modeled separately from DB dispatched state ownership."
+        ]
+      },
+      "negativeDefectiveModels": [
+        {
+          "id": "NEG-OUTBOX-UNFENCED-ACK",
+          "defect": "Removing attempts generation fence allows stale worker 1 to ack after worker 2 re-claimed and dispatched",
+          "expectedViolatedInvariant": "StaleWorkerNeverAcks"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+- This directory contains deterministic unit, property, concurrency, migration, formal-spec, architecture, and integrity tests for Caracal's verification system.
+- Tests must exercise real verification scripts or production modules without weakening thresholds or skipping assertions.
+- Tests must not introduce `.skip`, `.only`, `skipIf`, `todo`, `@ts-ignore`, or blanket `eslint-disable` comments.

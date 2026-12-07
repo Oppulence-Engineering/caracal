@@ -1,0 +1,1063 @@
+{
+  "schemaVersion": "1.0.0",
+  "nonCriticalAllowlist": [
+    "apps/api/src/routes/list-pagination.ts",
+    "apps/api/src/routes/patch.ts",
+    "apps/auth/src/logger.ts",
+    "apps/auth/src/mailer.ts",
+    "apps/auth/src/migrate.ts",
+    "apps/auth/src/static.ts",
+    "packages/identity/ts/src/index.ts",
+    "packages/identity/ts/src/types.ts",
+    "packages/revocation/ts/src/iface.ts",
+    "packages/revocation/ts/src/index.ts",
+    "packages/verify/ts/src/index.ts",
+    "packages/verify/ts/src/types.ts",
+    "services/audit/internal/json.go",
+    "services/gateway/internal/metrics.go",
+    "services/sts/internal/metrics.go",
+    "services/sts/internal/types.go"
+  ],
+  "goldenPaths": [
+    {
+      "id": "GP-AUTH-001",
+      "description": "Operator registration, email/social authentication, allowlist admission/lock/removal, session lifecycle, and web console session/denial UX",
+      "criticality": "critical",
+      "owningModule": "apps/auth",
+      "entryPoints": [
+        "apps/auth/src/server.ts",
+        "apps/web/src/routes/sign-in.tsx",
+        "apps/web/src/routes/sign-up.tsx",
+        "apps/web/src/routes/onboarding.tsx"
+      ],
+      "canonicalImplementation": "apps/auth/src/allowlist.ts",
+      "protectedFiles": [
+        "apps/auth/src/auth.ts",
+        "apps/auth/src/account.ts",
+        "apps/auth/src/config.ts",
+        "apps/auth/src/database.ts",
+        "apps/auth/src/providers.ts",
+        "apps/auth/src/security.ts",
+        "apps/auth/src/server.ts",
+        "apps/web/src/platform/api/client.ts",
+        "apps/web/src/platform/auth/guards.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/core/ts",
+        "packages/serverCore/ts",
+        "packages/engine"
+      ],
+      "databaseModels": [
+        "user",
+        "session",
+        "account",
+        "verification",
+        "rateLimit"
+      ],
+      "invariants": [
+        "INV-004",
+        "INV-020"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/auth/allowlist.test.ts",
+          "tests/typescript/unit/auth/security.test.ts",
+          "tests/typescript/unit/web/goldenPathUx.test.tsx"
+        ],
+        "integration": [
+          "tests/typescript/unit/web/guards.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/unit/web/client.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Corrupt or unreadable allowlist files must fail closed regardless of openRegistration.",
+        "CSRF Origin validation required on all mutating BFF and account deletion endpoints.",
+        "Web console requestList and request must both intercept 403 access_denied."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-ALLOWLIST-RESOLVE",
+        "maxP95Ms": 5
+      },
+      "adrs": [
+        "ADR-001",
+        "ADR-004",
+        "ADR-005",
+        "ADR-008"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-AUTH-002",
+      "description": "Console BFF proxy, derived credential selection, per-account assertions, diagnostics redaction, control token exchange, and coordinator zone access",
+      "criticality": "critical",
+      "owningModule": "apps/auth",
+      "entryPoints": [
+        "apps/auth/src/console.ts",
+        "apps/auth/src/server.ts"
+      ],
+      "canonicalImplementation": "apps/auth/src/console.ts",
+      "protectedFiles": [
+        "apps/auth/src/proxyCredential.ts",
+        "apps/auth/src/zoneAccess.ts",
+        "apps/auth/src/diagnostics.ts",
+        "apps/auth/src/profiles.ts",
+        "packages/serverCore/ts/src/accountAssertion.ts",
+        "packages/serverCore/ts/src/zonePolicy.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/engine",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "zones",
+        "admin_tokens"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-002",
+        "INV-003",
+        "INV-020"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/auth/proxyCredential.test.ts",
+          "tests/typescript/unit/auth/zoneAccess.test.ts",
+          "tests/typescript/unit/auth/diagnostics.test.ts",
+          "tests/typescript/unit/serverCore/accountAssertion.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/unit/auth/profiles.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Account-bound Console requests must never escalate to bootstrap admin token on 401.",
+        "Diagnostics cache hits must never serve unredacted internal URLs.",
+        "Control token upstream path must enforce isValidRouteId and safeTarget."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-ACCOUNT-ASSERTION",
+        "maxP95Ms": 2
+      },
+      "adrs": [
+        "ADR-001",
+        "ADR-003",
+        "ADR-008"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-API-001",
+      "description": "Control API zone lifecycle, DCR shutdown, reserved system zone protection, admin token management, and zone audit/event queries",
+      "criticality": "critical",
+      "owningModule": "apps/api",
+      "entryPoints": [
+        "apps/api/src/routes/zones.ts",
+        "apps/api/src/routes/zone-events.ts",
+        "apps/api/src/routes/admin-tokens.ts"
+      ],
+      "canonicalImplementation": "apps/api/src/auth.ts",
+      "protectedFiles": [
+        "apps/api/src/routes/zones.ts",
+        "apps/api/src/routes/zone-events.ts",
+        "apps/api/src/routes/zone-overview.ts",
+        "apps/api/src/routes/admin-tokens.ts",
+        "apps/api/src/routes/audit-retention.ts",
+        "apps/api/src/routes/mint-rate-limit.ts",
+        "apps/api/src/reserved-namespace.ts",
+        "apps/api/src/zone-context.ts",
+        "apps/api/src/zone-guard.ts",
+        "apps/api/src/db.ts",
+        "apps/api/src/redis.ts",
+        "apps/api/src/routes/params.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/adminAudit/ts",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "zones",
+        "admin_tokens",
+        "audit_events",
+        "admin_audit_events",
+        "audit_retention",
+        "sts_rate_limit"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-011",
+        "INV-014",
+        "INV-020"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/api/auth.test.ts",
+          "tests/typescript/unit/api/db-transaction.test.ts",
+          "tests/typescript/unit/verification/migrationSafety.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/integration/api/postgres-migrations.test.ts",
+          "tests/typescript/integration/postgres/schema.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/fuzz/api/exchange-inputs.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Every request carrying x-caracal-account must verify MAC and enforce zone ownership.",
+        "SQL parameters must never interpolate raw user input into PostgreSQL array literals."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-ROUTE-VALIDATION",
+        "maxP95Ms": 5
+      },
+      "adrs": [
+        "ADR-001",
+        "ADR-007",
+        "ADR-008"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "postgres",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-API-002",
+      "description": "Application, workload, provider, provider connection, resource, and sealed secret custody lifecycle",
+      "criticality": "critical",
+      "owningModule": "apps/api",
+      "entryPoints": [
+        "apps/api/src/routes/applications.ts",
+        "apps/api/src/routes/workloads.ts",
+        "apps/api/src/routes/providers.ts",
+        "apps/api/src/routes/provider-connections.ts",
+        "apps/api/src/routes/resources.ts"
+      ],
+      "canonicalImplementation": "apps/api/src/routes/applications.ts",
+      "protectedFiles": [
+        "apps/api/src/routes/workloads.ts",
+        "apps/api/src/routes/providers.ts",
+        "apps/api/src/routes/provider-connections.ts",
+        "apps/api/src/routes/resources.ts",
+        "apps/api/src/secret-store.ts",
+        "apps/api/src/provider-config.ts",
+        "apps/api/src/provider-token.ts",
+        "apps/api/src/resource-verify.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/core/ts",
+        "packages/engine"
+      ],
+      "databaseModels": [
+        "applications",
+        "workloads",
+        "providers",
+        "provider_connections",
+        "resources",
+        "secret_store"
+      ],
+      "invariants": [
+        "INV-013",
+        "INV-014"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/api/auth.test.ts",
+          "tests/typescript/unit/serverCore/secretStore.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/fuzz/api/exchange-inputs.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Read-only and approve-only admin tokens must be denied plaintext client-secret and workload secret reads.",
+        "Outbound provider/resource probes must pin DNS and reject unsafe egress addresses."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-ROUTE-VALIDATION",
+        "maxP95Ms": 5
+      },
+      "adrs": [
+        "ADR-007",
+        "ADR-008"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "postgres",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-API-003",
+      "description": "Rego data-document validation, immutable policy and policy-set versioning, STS simulation, and atomic zone activation",
+      "criticality": "critical",
+      "owningModule": "apps/api",
+      "entryPoints": [
+        "apps/api/src/routes/policies.ts",
+        "apps/api/src/routes/policy-sets.ts",
+        "apps/api/src/routes/policy-templates.ts"
+      ],
+      "canonicalImplementation": "apps/api/src/rego.ts",
+      "protectedFiles": [
+        "apps/api/src/routes/policies.ts",
+        "apps/api/src/routes/policy-sets.ts",
+        "apps/api/src/routes/policy-templates.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "policies",
+        "policy_versions",
+        "policy_sets",
+        "policy_set_versions",
+        "policy_set_bindings"
+      ],
+      "invariants": [
+        "INV-012",
+        "INV-014"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/api/rego.test.ts",
+          "tests/typescript/unit/verification/propertyBoundaries.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/contract/api/policy-templates.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Adopter policies must never define result (including partial/indexed result[...] or result.x rules).",
+        "Forbidden OPA builtins (http.send, net.*, opa.runtime) must be rejected statically and in STS."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-REGO-VALIDATE",
+        "maxP95Ms": 5
+      },
+      "adrs": [
+        "ADR-004",
+        "ADR-008"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "go",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-API-004",
+      "description": "Delegated grants, subject revocation kill-switch, federated subject issuers, step-up approvals, and notification sinks",
+      "criticality": "critical",
+      "owningModule": "apps/api",
+      "entryPoints": [
+        "apps/api/src/routes/grants.ts",
+        "apps/api/src/routes/subjects.ts",
+        "apps/api/src/routes/subject-issuers.ts",
+        "apps/api/src/routes/approvals.ts",
+        "apps/api/src/routes/notification-sinks.ts"
+      ],
+      "canonicalImplementation": "apps/api/src/routes/approvals.ts",
+      "protectedFiles": [
+        "apps/api/src/routes/grants.ts",
+        "apps/api/src/routes/subjects.ts",
+        "apps/api/src/routes/subject-issuers.ts",
+        "apps/api/src/routes/notification-sinks.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/adminAudit/ts",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "delegated_grants",
+        "subject_issuers",
+        "step_up_challenges",
+        "notification_sinks",
+        "notification_deliveries"
+      ],
+      "invariants": [
+        "INV-017",
+        "INV-014"
+      ],
+      "specifications": [
+        "verification/formal/StepUpApproval.tla"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/verification/formalSpecs.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/unit/verification/concurrency.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Approval decisions require approve capability (write tokens cannot self-approve).",
+        "Approval challenges are single-use and cryptographically bound to exact policy bundle."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-ROUTE-VALIDATION",
+        "maxP95Ms": 5
+      },
+      "adrs": [
+        "ADR-006",
+        "ADR-008",
+        "ADR-009"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "go",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-API-005",
+      "description": "Operator governed execution, control-plane invoke, system-zone provisioning, and generation-fenced transactional outbox dispatch",
+      "criticality": "critical",
+      "owningModule": "apps/api",
+      "entryPoints": [
+        "apps/api/src/routes/operator.ts",
+        "apps/api/src/outbox.ts"
+      ],
+      "canonicalImplementation": "apps/api/src/outbox.ts",
+      "protectedFiles": [
+        "apps/api/src/routes/operator.ts",
+        "apps/api/src/system-zone.ts",
+        "apps/api/src/operator-gateway.ts",
+        "apps/api/src/operator-governed-execute.ts",
+        "apps/api/src/operator-execution-lease.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/engine",
+        "packages/admin/ts",
+        "packages/sdk/ts",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "event_outbox",
+        "operator_conversations",
+        "operator_turns",
+        "operator_message_runs",
+        "operator_plan_secrets"
+      ],
+      "invariants": [
+        "INV-015"
+      ],
+      "specifications": [
+        "verification/formal/OutboxFencing.tla"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/api/outbox.test.ts",
+          "tests/typescript/unit/verification/formalSpecs.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/integration/api/postgres-reliability.test.ts",
+          "tests/typescript/unit/verification/concurrency.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/unit/api/outbox.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Outbox ack/retry/abandon updates must fence on locked_by and attempts generation.",
+        "STREAMS_HMAC_KEY is mandatory in published mode."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-ROUTE-VALIDATION",
+        "maxP95Ms": 5
+      },
+      "adrs": [
+        "ADR-006",
+        "ADR-009"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "postgres",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-COORD-001",
+      "description": "Coordinator agent session registration, service discovery, lease fencing, heartbeats, mandate verification, and subtree lifecycle",
+      "criticality": "critical",
+      "owningModule": "apps/coordinator",
+      "entryPoints": [
+        "apps/coordinator/src/routes/agents.ts",
+        "apps/coordinator/src/routes/agent-services.ts",
+        "apps/coordinator/src/routes/verify.ts"
+      ],
+      "canonicalImplementation": "apps/coordinator/src/routes/agents.ts",
+      "protectedFiles": [
+        "apps/coordinator/src/routes/agent-services.ts",
+        "apps/coordinator/src/routes/verify.ts",
+        "apps/coordinator/src/routes/outbox.ts",
+        "apps/coordinator/src/auth.ts",
+        "apps/coordinator/src/config.ts",
+        "apps/coordinator/src/db.ts",
+        "apps/coordinator/src/redis.ts",
+        "apps/coordinator/src/admin-audit.ts",
+        "apps/coordinator/src/routes/params.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/adminAudit/ts",
+        "packages/identity/ts",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "sessions",
+        "agent_topology",
+        "agent_services",
+        "caracal_outbox",
+        "admin_audit_events"
+      ],
+      "invariants": [
+        "INV-008",
+        "INV-011",
+        "INV-020"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/orchestration/coordinator/routes/agents.test.ts",
+          "tests/typescript/unit/orchestration/coordinator/routes/agent-services.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/integration/postgres/schema.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/unit/orchestration/coordinator/admin-audit.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/agent-launch.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Service session termination and heartbeat must be generation-fenced.",
+        "Coordinator bearer verification must check per-zone JWKS and DB identity liveness."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-IDEMPOTENCY-DIGEST",
+        "maxP95Ms": 3
+      },
+      "adrs": [
+        "ADR-001",
+        "ADR-008",
+        "ADR-009"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "postgres",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-COORD-002",
+      "description": "Delegation graph attenuation, acyclicity, lapsed-parent fail-closed validation, monotonic graph epochs, and cascade revocation",
+      "criticality": "critical",
+      "owningModule": "apps/coordinator",
+      "entryPoints": [
+        "apps/coordinator/src/routes/delegations.ts"
+      ],
+      "canonicalImplementation": "apps/coordinator/src/routes/delegations.ts",
+      "protectedFiles": [
+        "apps/coordinator/src/delegationEpochs.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "delegation_edges",
+        "delegation_graph_epochs",
+        "sessions"
+      ],
+      "invariants": [
+        "INV-005",
+        "INV-008"
+      ],
+      "specifications": [
+        "verification/formal/DelegationGraph.tla"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/orchestration/coordinator/routes/delegations.test.ts",
+          "tests/typescript/unit/verification/formalSpecs.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/unit/verification/propertyBoundaries.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/agent-launch.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Lapsed parent_edge_id must fail closed with 403 parent_delegation_not_active.",
+        "Child delegation edges must strictly narrow parent scopes, resources, TTL, and max_hops."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-IDEMPOTENCY-DIGEST",
+        "maxP95Ms": 3
+      },
+      "adrs": [
+        "ADR-004",
+        "ADR-006",
+        "ADR-009"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "postgres",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-COORD-003",
+      "description": "Invocation state machine transitions, canonical idempotency receipts, and deadline enforcement liveness",
+      "criticality": "critical",
+      "owningModule": "apps/coordinator",
+      "entryPoints": [
+        "apps/coordinator/src/routes/invocations.ts",
+        "apps/coordinator/src/jobs/deadline-enforcer.ts"
+      ],
+      "canonicalImplementation": "apps/coordinator/src/idempotency.ts",
+      "protectedFiles": [
+        "apps/coordinator/src/routes/invocations.ts",
+        "apps/coordinator/src/jobs/deadline-enforcer.ts",
+        "apps/coordinator/src/outbox.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/serverCore/ts",
+        "packages/core/ts"
+      ],
+      "databaseModels": [
+        "agent_invocations",
+        "coordinator_idempotency_receipts",
+        "caracal_outbox"
+      ],
+      "invariants": [
+        "INV-006",
+        "INV-007"
+      ],
+      "specifications": [
+        "verification/formal/InvocationLifecycle.tla"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/orchestration/coordinator/routes/invocations.test.ts",
+          "tests/typescript/unit/orchestration/coordinator/idempotency.test.ts",
+          "tests/typescript/unit/verification/formalSpecs.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/unit/verification/concurrency.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/unit/verification/propertyBoundaries.test.ts"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/agent-launch.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Idempotency key replay with different canonical request digest must return 409 conflict.",
+        "Overdue cancel_requested invocations must resolve to canceled rather than wedging permanently."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-IDEMPOTENCY-DIGEST",
+        "maxP95Ms": 3
+      },
+      "adrs": [
+        "ADR-006",
+        "ADR-009"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "postgres",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-STS-001",
+      "description": "Security Token Service RFC 8693 token exchange, OPA decision contract, step-up approvals, signing keys, and workload runtime credentials",
+      "criticality": "critical",
+      "owningModule": "services/sts",
+      "entryPoints": [
+        "services/sts/cmd/sts/main.go",
+        "services/sts/internal/server.go",
+        "services/sts/internal/exchange.go"
+      ],
+      "canonicalImplementation": "services/sts/internal/exchange.go",
+      "protectedFiles": [
+        "services/sts/internal/approvalwatch.go",
+        "services/sts/internal/audit.go",
+        "services/sts/internal/config.go",
+        "services/sts/internal/consumer.go",
+        "services/sts/internal/contract.go",
+        "services/sts/internal/db.go",
+        "services/sts/internal/decision_contract.rego",
+        "services/sts/internal/gateway_nonce.go",
+        "services/sts/internal/jti.go",
+        "services/sts/internal/jwt.go",
+        "services/sts/internal/opa.go",
+        "services/sts/internal/ratelimit.go",
+        "services/sts/internal/redis.go",
+        "services/sts/internal/refresh.go",
+        "services/sts/internal/runcredential.go",
+        "services/sts/internal/runmanifest.go",
+        "services/sts/internal/secret_backend.go",
+        "services/sts/internal/secrets.go",
+        "services/sts/internal/server.go",
+        "services/sts/internal/simulation.go",
+        "services/sts/internal/stepup.go",
+        "services/sts/internal/subjectissuer.go"
+      ],
+      "transitiveDependencies": [
+        "packages/core/go"
+      ],
+      "databaseModels": [
+        "authority_records",
+        "step_up_challenges",
+        "secrets",
+        "policy_set_bindings",
+        "workloads"
+      ],
+      "invariants": [
+        "INV-009",
+        "INV-017"
+      ],
+      "specifications": [
+        "verification/formal/StepUpApproval.tla"
+      ],
+      "tests": {
+        "unit": [
+          "tests/source/go/services/sts/internal/exchange_flow_test.go",
+          "tests/source/go/services/sts/internal/security_regression_test.go"
+        ],
+        "integration": [
+          "tests/source/go/services/sts/internal/optimization_security_test.go"
+        ],
+        "contract": [
+          "tests/go/contract/interoperability/contracts_test.go"
+        ],
+        "e2e": [
+          "tests/go/e2e/sts_exchange_test.go"
+        ]
+      },
+      "securityRequirements": [
+        "Unknown workload dummy Argon2id derivations must run inside the bounded verifiedSecretCache slot semaphore.",
+        "Approval hold binding must use the evaluated OPA bundle and reject policy drift on retry."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-MANDATE-VERIFY",
+        "maxP95Ms": 10
+      },
+      "adrs": [
+        "ADR-006",
+        "ADR-008",
+        "ADR-009"
+      ],
+      "requiredCiChecks": [
+        "go",
+        "e2e",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-GW-001",
+      "description": "Gateway enforcement proxy: JWKS verification, revocation snapshot/stream, one-shot JTI replay guard, SSRF guard, and mid-stream revocation truncation",
+      "criticality": "critical",
+      "owningModule": "services/gateway",
+      "entryPoints": [
+        "services/gateway/cmd/gateway/main.go",
+        "services/gateway/internal/server.go",
+        "services/gateway/internal/proxy.go"
+      ],
+      "canonicalImplementation": "services/gateway/internal/proxy.go",
+      "protectedFiles": [
+        "services/gateway/internal/audit.go",
+        "services/gateway/internal/config.go",
+        "services/gateway/internal/db.go",
+        "services/gateway/internal/jti.go",
+        "services/gateway/internal/jwks.go",
+        "services/gateway/internal/redis.go",
+        "services/gateway/internal/revocations.go",
+        "services/gateway/internal/safety.go",
+        "services/gateway/internal/server.go",
+        "services/gateway/internal/sts.go"
+      ],
+      "transitiveDependencies": [
+        "packages/core/go",
+        "packages/identity/go"
+      ],
+      "databaseModels": [
+        "authority_records",
+        "sessions",
+        "delegation_edges"
+      ],
+      "invariants": [
+        "INV-009",
+        "INV-018"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/source/go/services/gateway/internal/security_regression_test.go",
+          "tests/source/go/services/gateway/internal/sts_deployment_test.go"
+        ],
+        "integration": [
+          "tests/go/smoke/gateway_hmac_smoke_test.go"
+        ],
+        "contract": [
+          "tests/go/contract/interoperability/contracts_test.go"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Revocation anchors must be re-checked after src.Read returns before flushing any chunk.",
+        "Stale revocation snapshot (>70s) and JTI replay failures must fail closed."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-MANDATE-VERIFY",
+        "maxP95Ms": 10
+      },
+      "adrs": [
+        "ADR-008",
+        "ADR-009"
+      ],
+      "requiredCiChecks": [
+        "go",
+        "e2e",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-AUDIT-001",
+      "description": "Tamper-evident audit stream ingestion, PostgreSQL hash-chained event writer, leader leases, tamper sweep, Parquet archival, and retention",
+      "criticality": "critical",
+      "owningModule": "services/audit",
+      "entryPoints": [
+        "services/audit/cmd/audit/main.go",
+        "services/audit/internal/server.go",
+        "services/audit/internal/consumer.go"
+      ],
+      "canonicalImplementation": "services/audit/internal/pg.go",
+      "protectedFiles": [
+        "services/audit/internal/config.go",
+        "services/audit/internal/consumer.go",
+        "services/audit/internal/event.go",
+        "services/audit/internal/leader.go",
+        "services/audit/internal/parquet.go",
+        "services/audit/internal/rehash.go",
+        "services/audit/internal/retention.go",
+        "services/audit/internal/server.go",
+        "services/audit/internal/tamper.go",
+        "packages/adminAudit/ts/src/index.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/core/go",
+        "packages/adminAudit/ts"
+      ],
+      "databaseModels": [
+        "audit_events",
+        "audit_ingest_alerts",
+        "audit_export_watermark",
+        "admin_audit_events"
+      ],
+      "invariants": [
+        "INV-011",
+        "INV-014"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "services/audit/internal/content_hash_test.go",
+          "services/audit/internal/security_regression_test.go",
+          "tests/typescript/unit/orchestration/coordinator/audit-head.test.ts"
+        ],
+        "integration": [
+          "tests/go/integration/audit_ready_test.go",
+          "tests/typescript/integration/postgres/schema.test.ts"
+        ],
+        "contract": [
+          "tests/go/property/crypto_property_test.go"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "Audit hash chains must maintain monotonic per-zone chain_seq and cryptographic prev_content_sha256 links.",
+        "Invalid HMAC or tampered replays must route to DLQ and raise ingest alerts without silent drop."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-ROUTE-VALIDATION",
+        "maxP95Ms": 5
+      },
+      "adrs": [
+        "ADR-007",
+        "ADR-011"
+      ],
+      "requiredCiChecks": [
+        "go",
+        "postgres",
+        "verification"
+      ]
+    },
+    {
+      "id": "GP-SDK-001",
+      "description": "Multi-language SDK mandate verification (TS, Go, Python), revocation backends, framework adapters, and governed runtime/agent launch",
+      "criticality": "critical",
+      "owningModule": "packages/verify/ts",
+      "entryPoints": [
+        "packages/verify/ts/src/authenticate.ts",
+        "packages/verify/go/authenticate.go",
+        "packages/verify/python/caracalai_verify/authenticate.py",
+        "apps/runtime/src/commands/launch.ts"
+      ],
+      "canonicalImplementation": "packages/verify/ts/src/authenticate.ts",
+      "protectedFiles": [
+        "packages/identity/ts/src/verify.ts",
+        "packages/identity/ts/src/jwks.ts",
+        "packages/identity/ts/src/scope.ts",
+        "packages/revocation/ts/src/inmem.ts",
+        "packages/verify/ts/src/fetch.ts",
+        "packages/identity/go/verify.go",
+        "packages/identity/go/types.go",
+        "packages/verify/go/authenticate.go",
+        "packages/identity/python/caracalai_identity/verify.py",
+        "packages/engine/src/agentLaunch.ts",
+        "packages/engine/src/agentBroker.ts",
+        "packages/engine/src/run.ts",
+        "apps/runtime/src/commands/launch.ts"
+      ],
+      "transitiveDependencies": [
+        "packages/core/ts",
+        "packages/identity/ts",
+        "packages/revocation/ts",
+        "packages/oauth/ts",
+        "packages/sdk/ts",
+        "packages/engine"
+      ],
+      "databaseModels": [],
+      "invariants": [
+        "INV-009",
+        "INV-010",
+        "INV-016"
+      ],
+      "specifications": [
+        "verification/audit/codebaseAudit.md"
+      ],
+      "tests": {
+        "unit": [
+          "tests/typescript/unit/verify/authenticate.test.ts",
+          "tests/typescript/unit/identity/verify.test.ts",
+          "tests/typescript/unit/engine/agentLaunch.test.ts",
+          "tests/typescript/unit/engine/agentBroker.test.ts"
+        ],
+        "integration": [
+          "tests/typescript/contract/interoperability/parity.test.ts"
+        ],
+        "contract": [
+          "tests/typescript/contract/interoperability/parity.test.ts",
+          "tests/typescript/contract/interoperability/schemas.test.ts",
+          "tests/go/contract/interoperability/contracts_test.go",
+          "tests/python/contract/interoperability/test_contracts.py"
+        ],
+        "e2e": [
+          "tests/typescript/e2e/agent-launch.mjs",
+          "tests/typescript/e2e/protected-resource.mjs"
+        ]
+      },
+      "securityRequirements": [
+        "TS, Go, and Python SDKs must enforce identical fail-closed semantics on malformed claims, graph_epoch == 0, empty scope, and Bearer parsing.",
+        "Governed agent launch must fail closed on missing sandbox, tool timeout, or lease loss."
+      ],
+      "performanceRequirements": {
+        "budgetId": "PERF-MANDATE-VERIFY",
+        "maxP95Ms": 10
+      },
+      "adrs": [
+        "ADR-003",
+        "ADR-010",
+        "ADR-013"
+      ],
+      "requiredCiChecks": [
+        "typescript",
+        "go",
+        "python",
+        "verification"
+      ]
+    }
+  ]
+}

@@ -616,8 +616,8 @@ describe('GET /v1/zones/:zoneId/sessions', () => {
     const body = JSON.parse(res.body)
     expect(body.items).toHaveLength(2)
     expect(body.next_cursor).toBe(cursor('2026-05-01T00:00:00.000Z', 'as-1'))
-    expect(db.query).toHaveBeenCalledWith(expect.stringContaining('FROM sessions'), ['z1', 'terminated', 'service', '{refund-worker}', 2])
-    expect(db.query).toHaveBeenCalledWith(expect.stringContaining('labels @> $'), expect.any(Array))
+    expect(db.query).toHaveBeenCalledWith(expect.stringContaining('FROM sessions'), ['z1', 'terminated', 'service', ['refund-worker'], 2])
+    expect(db.query).toHaveBeenCalledWith(expect.stringContaining('labels @> $4::text[]'), expect.any(Array))
   })
 
   it('resolves subject attribution and filters by subject', async () => {

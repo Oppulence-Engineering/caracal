@@ -7,10 +7,13 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import fp from 'fastify-plugin'
 import { timingSafeEqual } from 'node:crypto'
 import {
+  ACCOUNT_ASSERTION_HEADER,
   sha256,
   deriveConsoleReadToken,
   deriveConsoleWriteToken,
   deriveConsoleApproveToken,
+  isApprovalDecisionPath,
+  isSecretReadPath,
   verifyAccountAssertion,
 } from '@caracalai/server-core'
 import { v7 as uuidv7 } from 'uuid'
@@ -71,9 +74,6 @@ declare module 'fastify' {
   }
 }
 
-// The header the Console BFF carries the signed per-account assertion in.
-const ACCOUNT_ASSERTION_HEADER = 'x-caracal-account'
-
 const BEARER_PREFIX = 'Bearer '
 const MAX_ADMIN_BEARER_BYTES = 4096
 const INVALID_ZONE_ID = '\u0000invalid-zone'
@@ -119,23 +119,13 @@ function isControlInvoke(method: string, url: string): boolean {
   return url.split('?')[0] === '/v1/control/invoke'
 }
 
-// Whether a request only reads state. GET and HEAD are reads; the read-but-POST exceptions
-// (policy validation) are the same ones a zone token may run cross-zone, so the existing
-// classifier names them. A read-capability token is allowed exactly these and denied
-// everything else, so the capability gate is a single, complete boundary that does not depend
-// on each route re-checking it.
+// Whether a request only reads non-secret state. Plaintext secret reads require write
+// capability so read-only and approve-only credentials cannot extract application or workload
+// secrets.
 function isReadOnlyRequest(method: string, url: string): boolean {
+  if (isSecretReadPath(method, url)) return false
   if (method === 'GET' || method === 'HEAD') return true
   return isGlobalReadPath(method, url)
-}
-
-// Whether a request decides a human-approval hold. These two POSTs are the entire authority of
-// an approve-capability token beyond reads, and the only mutations it is granted, so the
-// classifier is deliberately exact: one resource, two verbs.
-function isApprovalDecisionPath(method: string, url: string): boolean {
-  if (method !== 'POST') return false
-  const path = url.split('?')[0]
-  return /^\/v1\/zones\/[^/]+\/approvals\/[^/]+\/(approve|reject)$/.test(path)
 }
 
 // The global admin surfaces an account-bound Console login may reach. Per-account isolation is
@@ -546,28 +536,20 @@ const adminAuthImpl: FastifyPluginAsync<AuthPluginOptions> = async (fastify, opt
     // internal provisioner is exempt because it is the identity that seals the zone. Only a
     // mutating request that targets a specific zone is checked; reads and non-zone paths skip
     // the lookup entirely.
-    if (!isReadOnlyRequest(req.method, req.url) && !isInternalProvisioner(actor)) {
+    const rawAccountHeader = req.headers[ACCOUNT_ASSERTION_HEADER]
+    const accountHeaderPresent =
+      (typeof rawAccountHeader === 'string' && rawAccountHeader.trim().length > 0) ||
+      (Array.isArray(rawAccountHeader) && rawAccountHeader.some((v) => v.trim().length > 0))
+    const accountRequired = Boolean(accountKey) && (isDerivedConsoleActor(actor) || accountHeaderPresent)
+    const account = accountRequired ? resolveAccount(req) : null
+    if (accountRequired && !account) {
+      return reply.code(401).send({ error: 'invalid_account_assertion' })
+    }
+    if (!isReadOnlyRequest(req.method, req.url) && (!isInternalProvisioner(actor) || Boolean(account))) {
       const reqZone = zoneFromUrl(req.url)
       if (reqZone !== INVALID_ZONE_ID && (await isReservedZoneId(reqZone))) {
         return reply.code(403).send({ error: 'system_zone_read_only' })
       }
-    }
-
-    // Per-account zone isolation: a Console login may reach only zones it owns. The guard
-    // activates when an account is bound - direct admin and the internal provisioner carry no
-    // account, so break-glass access and provisioning keep full reach - and is fail-closed: a zone
-    // owned by another account or owned by no one is refused, so an orphaned or admin-created zone
-    // is never silently shared. The reserved system zone is the one exception: it is read-only
-    // infrastructure exposed to any account for transparency, so reads of it are allowed while
-    // mutations remain blocked by the reserved-zone guard above. The check covers reads and writes
-    // and every zone-scoped child path, since they all carry the zone id in the URL, so one account
-    // can never see or change another account's zone, applications, policies, audit, or operator
-    // history. A path with no zone id cannot be checked that way, so it is refused unless it names
-    // a deployment-wide surface the Console is meant to operate.
-    const accountRequired = Boolean(accountKey) && isDerivedConsoleActor(actor)
-    const account = accountRequired ? resolveAccount(req) : null
-    if (accountRequired && !account) {
-      return reply.code(401).send({ error: 'invalid_account_assertion' })
     }
     if (account) {
       const reqZone = zoneFromUrl(req.url)

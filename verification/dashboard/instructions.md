@@ -1,0 +1,3 @@
+- This directory stores Caracal's generated engineering quality reports (`QUALITY_REPORT.md` and `qualityReport.json`).
+- Files in this directory must stay schema-valid and synchronized with `scripts/validateVerificationRegistry.mjs` and `scripts/checkVerificationIntegrity.mjs`.
+- Changes must not remove registered golden paths, invariants, regressions, or lower verification thresholds without explicit CODEOWNERS authorization.

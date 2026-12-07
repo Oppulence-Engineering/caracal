@@ -66,5 +66,6 @@ type Claims struct {
 	DelegationPath        []string
 	DelegationChain       []ChainHop
 	GraphEpoch            int64
+	HasGraphEpoch         bool
 	HopCount              int
 }

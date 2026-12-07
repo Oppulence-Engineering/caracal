@@ -3,11 +3,7 @@
 //
 // Per-account zone access resolution for proxied coordinator traffic, cached briefly per operator and zone.
 
-// The reserved system zone's identity prefixes, matching the API's reserved-namespace guard. The
-// system zone is readable by every account for transparency but writable by no one through the
-// Console, so proxied coordinator mutations against it are refused here.
-const SYSTEM_ZONE_NAME_PREFIX = 'caracal.sys/'
-const SYSTEM_ZONE_SLUG_PREFIX = 'caracal-sys-'
+import { isSystemZoneRecord } from '@caracalai/server-core'
 
 export interface ZoneProbeResult {
   status: number
@@ -45,12 +41,6 @@ export function coordZoneId(rest: string): string | null {
   } catch {
     return null
   }
-}
-
-function isSystemZoneRecord(zone: { name?: string; slug?: string }): boolean {
-  const name = (zone.name ?? '').trim().toLowerCase()
-  const slug = (zone.slug ?? '').trim().toLowerCase()
-  return name.startsWith(SYSTEM_ZONE_NAME_PREFIX) || slug.startsWith(SYSTEM_ZONE_SLUG_PREFIX)
 }
 
 function isReadMethod(method: string): boolean {

@@ -89,11 +89,17 @@ func (v *Verifier) Defaults() Options {
 
 // ExtractBearer pulls a non-empty bearer token from an Authorization header value, or returns false.
 func ExtractBearer(authHeader string) (string, bool) {
-	parts := strings.Fields(authHeader)
-	if len(parts) < 2 || !strings.EqualFold(parts[0], "Bearer") {
+	if len(authHeader) < len("Bearer ")+1 {
 		return "", false
 	}
-	token := strings.Join(parts[1:], " ")
+	if !strings.EqualFold(authHeader[:len("Bearer")], "Bearer") {
+		return "", false
+	}
+	rest := authHeader[len("Bearer"):]
+	if len(rest) == 0 || (rest[0] != ' ' && rest[0] != '\t') {
+		return "", false
+	}
+	token := strings.TrimSpace(rest)
 	if token == "" {
 		return "", false
 	}
@@ -210,7 +216,7 @@ func CheckActiveAuthority(claims identity.Claims, revocations revocation.Store, 
 }
 
 func graphEpochError(claims identity.Claims, revocations revocation.Store) *AuthError {
-	if claims.GraphEpoch <= 0 {
+	if !claims.HasGraphEpoch && claims.GraphEpoch <= 0 {
 		return nil
 	}
 	epochs, ok := revocations.(revocation.DelegationEpochStore)

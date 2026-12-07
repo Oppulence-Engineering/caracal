@@ -681,6 +681,16 @@ func (s *Server) exchange(ctx context.Context, req TokenExchangeRequest, request
 			return nil, nil, http.StatusServiceUnavailable, sharederr.New(sharederr.PolicyEvalFailed, "policy evaluation unavailable")
 		}
 
+		if result.Bundle.PolicySetVersionID != "" || result.Bundle.ManifestSHA != "" {
+			if challengeResolved && !sameApprovalPolicy(approvalBinding.Bundle, result.Bundle) {
+				return nil, nil, http.StatusUnauthorized, sharederr.New(sharederr.AccessDenied, "approval policy changed; re-approval required")
+			}
+			if (bundle.PolicySetVersionID != "" || bundle.ManifestSHA != "") && !sameApprovalPolicy(bundle, result.Bundle) && len(grantedResources) > 0 {
+				return nil, nil, http.StatusServiceUnavailable, sharederr.New(sharederr.PolicyEvalFailed, "policy bundle changed during multi-resource exchange; retry required")
+			}
+			bundle = result.Bundle
+		}
+
 		if auditErr := s.emitAuditEventWithBundle(requestID, zoneID, result.Decision, result.EvaluationStatus, result,
 			mergeAuditMeta(mergeAuditMeta(mergeAuditMeta(appMeta, map[string]any{
 				"resource":           resource.Identifier,

@@ -1,0 +1,170 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-07T06:35:13.060Z",
+  "ok": true,
+  "globalMinMutationScore": 90,
+  "totalMutants": 15,
+  "totalKilled": 15,
+  "overallScore": 100,
+  "modules": [
+    {
+      "id": "MUT-AUTH-PROXY",
+      "file": "apps/auth/src/proxyCredential.ts",
+      "goldenPath": "GP-AUTH-002",
+      "minScore": 90,
+      "baselinePassed": true,
+      "killed": 3,
+      "total": 3,
+      "score": 100,
+      "passed": true,
+      "survivors": [],
+      "details": [
+        {
+          "id": "MUT-AUTH-PROXY-1",
+          "status": "killed",
+          "description": "Remove accountBound guard allowing bootstrap admin escalation on 401"
+        },
+        {
+          "id": "MUT-AUTH-PROXY-2",
+          "status": "killed",
+          "description": "Allow fallback retry on 403 authorization denial"
+        },
+        {
+          "id": "MUT-AUTH-PROXY-3",
+          "status": "killed",
+          "description": "Use readToken for mutating requests by reversing isRead check"
+        }
+      ]
+    },
+    {
+      "id": "MUT-AUTH-ALLOWLIST",
+      "file": "apps/auth/src/allowlist.ts",
+      "goldenPath": "GP-AUTH-001",
+      "minScore": 90,
+      "baselinePassed": true,
+      "killed": 3,
+      "total": 3,
+      "score": 100,
+      "passed": true,
+      "survivors": [],
+      "details": [
+        {
+          "id": "MUT-AUTH-ALLOWLIST-1",
+          "status": "killed",
+          "description": "Disable fail-closed return on corrupt allowlist file"
+        },
+        {
+          "id": "MUT-AUTH-ALLOWLIST-2",
+          "status": "killed",
+          "description": "Disable case-insensitive normalization of allowlist JSON keys"
+        },
+        {
+          "id": "MUT-AUTH-ALLOWLIST-3",
+          "status": "killed",
+          "description": "Bypass locked status check returning allowed instead of locked"
+        }
+      ]
+    },
+    {
+      "id": "MUT-AUTH-SECURITY",
+      "file": "apps/auth/src/security.ts",
+      "goldenPath": "GP-AUTH-002",
+      "minScore": 90,
+      "baselinePassed": true,
+      "killed": 2,
+      "total": 2,
+      "score": 100,
+      "passed": true,
+      "survivors": [],
+      "details": [
+        {
+          "id": "MUT-AUTH-SECURITY-1",
+          "status": "killed",
+          "description": "Disable path traversal dot-dot rejection in safeTarget"
+        },
+        {
+          "id": "MUT-AUTH-SECURITY-2",
+          "status": "killed",
+          "description": "Disable percent-encoded traversal rejection in safeTarget"
+        }
+      ]
+    },
+    {
+      "id": "MUT-API-REGO",
+      "file": "apps/api/src/rego.ts",
+      "goldenPath": "GP-API-003",
+      "minScore": 90,
+      "baselinePassed": true,
+      "killed": 3,
+      "total": 3,
+      "score": 100,
+      "passed": true,
+      "survivors": [],
+      "details": [
+        {
+          "id": "MUT-API-REGO-1",
+          "status": "killed",
+          "description": "Disable check forbidding result rule in adopter data documents"
+        },
+        {
+          "id": "MUT-API-REGO-2",
+          "status": "killed",
+          "description": "Revert ruleRe to miss indexed/ref-head result rules"
+        },
+        {
+          "id": "MUT-API-REGO-3",
+          "status": "killed",
+          "description": "Disable forbidden OPA builtin rejection"
+        }
+      ]
+    },
+    {
+      "id": "MUT-SERVERCORE-ASSERTION",
+      "file": "packages/serverCore/ts/src/accountAssertion.ts",
+      "goldenPath": "GP-AUTH-002",
+      "minScore": 90,
+      "baselinePassed": true,
+      "killed": 2,
+      "total": 2,
+      "score": 100,
+      "passed": true,
+      "survivors": [],
+      "details": [
+        {
+          "id": "MUT-SERVERCORE-ASSERTION-1",
+          "status": "killed",
+          "description": "Disable expiry check in verifyAccountAssertion"
+        },
+        {
+          "id": "MUT-SERVERCORE-ASSERTION-2",
+          "status": "killed",
+          "description": "Disable constant-time MAC signature check"
+        }
+      ]
+    },
+    {
+      "id": "MUT-SERVERCORE-ZONEPOLICY",
+      "file": "packages/serverCore/ts/src/zonePolicy.ts",
+      "goldenPath": "GP-API-002",
+      "minScore": 90,
+      "baselinePassed": true,
+      "killed": 2,
+      "total": 2,
+      "score": 100,
+      "passed": true,
+      "survivors": [],
+      "details": [
+        {
+          "id": "MUT-SERVERCORE-ZONEPOLICY-1",
+          "status": "killed",
+          "description": "Disable secret-read path classification allowing read tokens on client-secret"
+        },
+        {
+          "id": "MUT-SERVERCORE-ZONEPOLICY-2",
+          "status": "killed",
+          "description": "Disable system-zone slug prefix detection"
+        }
+      ]
+    }
+  ]
+}

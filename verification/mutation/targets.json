@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0.0",
+  "globalMinMutationScore": 90,
+  "targets": [
+    {
+      "id": "MUT-AUTH-PROXY",
+      "file": "apps/auth/src/proxyCredential.ts",
+      "goldenPath": "GP-AUTH-002",
+      "minScore": 90,
+      "testFiles": [
+        "tests/typescript/unit/auth/proxyCredential.test.ts",
+        "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+      ],
+      "mutations": [
+        {
+          "id": "MUT-AUTH-PROXY-1",
+          "description": "Remove accountBound guard allowing bootstrap admin escalation on 401",
+          "find": "if (accountBound) return false",
+          "replace": "if (accountBound && false) return false"
+        },
+        {
+          "id": "MUT-AUTH-PROXY-2",
+          "description": "Allow fallback retry on 403 authorization denial",
+          "find": "return status === 401 && fallbackToken !== undefined && fallbackToken !== token",
+          "replace": "return (status === 401 || status === 403) && fallbackToken !== undefined && fallbackToken !== token"
+        },
+        {
+          "id": "MUT-AUTH-PROXY-3",
+          "description": "Use readToken for mutating requests by reversing isRead check",
+          "find": "const preferred = isRead ? readToken : isApprovalDecisionPath(verb, path) ? approveToken : writeToken",
+          "replace": "const preferred = !isRead ? readToken : isApprovalDecisionPath(verb, path) ? approveToken : writeToken"
+        }
+      ]
+    },
+    {
+      "id": "MUT-AUTH-ALLOWLIST",
+      "file": "apps/auth/src/allowlist.ts",
+      "goldenPath": "GP-AUTH-001",
+      "minScore": 90,
+      "testFiles": [
+        "tests/typescript/unit/auth/allowlist.test.ts",
+        "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+      ],
+      "mutations": [
+        {
+          "id": "MUT-AUTH-ALLOWLIST-1",
+          "description": "Disable fail-closed return on corrupt allowlist file",
+          "find": "if (fileResult.corrupt) return 'denied'",
+          "replace": "if (fileResult.corrupt && false) return 'denied'"
+        },
+        {
+          "id": "MUT-AUTH-ALLOWLIST-2",
+          "description": "Disable case-insensitive normalization of allowlist JSON keys",
+          "find": "const key = email.trim().toLowerCase()",
+          "replace": "const key = email.trim()"
+        },
+        {
+          "id": "MUT-AUTH-ALLOWLIST-3",
+          "description": "Bypass locked status check returning allowed instead of locked",
+          "find": "if (match === 'locked') return 'locked'",
+          "replace": "if (match === 'locked') return 'allowed'"
+        }
+      ]
+    },
+    {
+      "id": "MUT-AUTH-SECURITY",
+      "file": "apps/auth/src/security.ts",
+      "goldenPath": "GP-AUTH-002",
+      "minScore": 90,
+      "testFiles": [
+        "tests/typescript/unit/auth/security.test.ts",
+        "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+      ],
+      "mutations": [
+        {
+          "id": "MUT-AUTH-SECURITY-1",
+          "description": "Disable path traversal dot-dot rejection in safeTarget",
+          "find": "if (rest.includes('..')) return undefined",
+          "replace": "if (false && rest.includes('..')) return undefined"
+        },
+        {
+          "id": "MUT-AUTH-SECURITY-2",
+          "description": "Disable percent-encoded traversal rejection in safeTarget",
+          "find": "if (/%2e|%2f|%5c/i.test(rest)) return undefined",
+          "replace": "if (false && /%2e|%2f|%5c/i.test(rest)) return undefined"
+        }
+      ]
+    },
+    {
+      "id": "MUT-API-REGO",
+      "file": "apps/api/src/rego.ts",
+      "goldenPath": "GP-API-003",
+      "minScore": 90,
+      "testFiles": [
+        "tests/typescript/unit/api/rego.test.ts",
+        "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+      ],
+      "mutations": [
+        {
+          "id": "MUT-API-REGO-1",
+          "description": "Disable check forbidding result rule in adopter data documents",
+          "find": "if (check.rules.has('result')) return 'data_document_must_not_define_result'",
+          "replace": "if (false && check.rules.has('result')) return 'data_document_must_not_define_result'"
+        },
+        {
+          "id": "MUT-API-REGO-2",
+          "description": "Revert ruleRe to miss indexed/ref-head result rules",
+          "find": "/(?:^|\\n)\\s*(default\\s+)?([a-zA-Z_][a-zA-Z0-9_]*)(?:\\s*(?:\\[[^\\n]*?\\]|\\.[a-zA-Z_][a-zA-Z0-9_]*))*\\s*(?:\\(.*?\\))?\\s*(?::=|=(?!=)|contains\\s|\\{|if\\s)/g",
+          "replace": "/(?:^|\\n)\\s*(default\\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?:\\(.*?\\))?\\s*(?::=|=(?!=)|contains\\s|\\{|if\\s)/g"
+        },
+        {
+          "id": "MUT-API-REGO-3",
+          "description": "Disable forbidden OPA builtin rejection",
+          "find": "return { packageName: null, rules: new Set(), error: `forbidden_builtin:${builtin}` }",
+          "replace": "void builtin"
+        }
+      ]
+    },
+    {
+      "id": "MUT-SERVERCORE-ASSERTION",
+      "file": "packages/serverCore/ts/src/accountAssertion.ts",
+      "goldenPath": "GP-AUTH-002",
+      "minScore": 90,
+      "testFiles": [
+        "tests/typescript/unit/serverCore/accountAssertion.test.ts",
+        "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+      ],
+      "mutations": [
+        {
+          "id": "MUT-SERVERCORE-ASSERTION-1",
+          "description": "Disable expiry check in verifyAccountAssertion",
+          "find": "if (!Number.isInteger(exp) || exp <= now) return null",
+          "replace": "if (!Number.isInteger(exp)) return null"
+        },
+        {
+          "id": "MUT-SERVERCORE-ASSERTION-2",
+          "description": "Disable constant-time MAC signature check",
+          "find": "if (expectedBuf.length !== gotBuf.length || !timingSafeEqual(expectedBuf, gotBuf)) return null",
+          "replace": "if (expectedBuf.length !== gotBuf.length) return null"
+        }
+      ]
+    },
+    {
+      "id": "MUT-SERVERCORE-ZONEPOLICY",
+      "file": "packages/serverCore/ts/src/zonePolicy.ts",
+      "goldenPath": "GP-API-002",
+      "minScore": 90,
+      "testFiles": [
+        "tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"
+      ],
+      "mutations": [
+        {
+          "id": "MUT-SERVERCORE-ZONEPOLICY-1",
+          "description": "Disable secret-read path classification allowing read tokens on client-secret",
+          "find": "export function isSecretReadPath(method: string, url: string): boolean {",
+          "replace": "export function isSecretReadPath(method: string, url: string): boolean { void method; void url; return false;"
+        },
+        {
+          "id": "MUT-SERVERCORE-ZONEPOLICY-2",
+          "description": "Disable system-zone slug prefix detection",
+          "find": "return name.startsWith(SYSTEM_ZONE_NAME_PREFIX) || slug.startsWith(SYSTEM_ZONE_SLUG_PREFIX)",
+          "replace": "return name.startsWith(SYSTEM_ZONE_NAME_PREFIX)"
+        }
+      ]
+    }
+  ]
+}

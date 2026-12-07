@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "1.0.0",
+  "regressions": [
+    {
+      "id": "REG-001",
+      "riskId": "RISK-001",
+      "title": "Account-bound Console 401 fallback must not escalate to unbound bootstrap admin token",
+      "goldenPaths": ["GP-AUTH-002", "GP-API-001"],
+      "invariants": ["INV-001"],
+      "regressionTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"]
+    },
+    {
+      "id": "REG-002",
+      "riskId": "RISK-002",
+      "title": "Diagnostics cache hit must serve redacted topology",
+      "goldenPaths": ["GP-AUTH-002"],
+      "invariants": ["INV-002"],
+      "regressionTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"]
+    },
+    {
+      "id": "REG-003",
+      "riskId": "RISK-003",
+      "title": "Control token endpoint must reject .. path traversal in zoneId and keyId",
+      "goldenPaths": ["GP-AUTH-002"],
+      "invariants": ["INV-003"],
+      "regressionTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"]
+    },
+    {
+      "id": "REG-004",
+      "riskId": "RISK-004",
+      "title": "Corrupt or unreadable allowlist file must deny even when openRegistration is enabled",
+      "goldenPaths": ["GP-AUTH-001"],
+      "invariants": ["INV-004"],
+      "regressionTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"]
+    },
+    {
+      "id": "REG-005",
+      "riskId": "RISK-005",
+      "title": "Lapsed parent_edge_id must fail closed and child constraints.resources must not widen parent resource",
+      "goldenPaths": ["GP-COORD-002"],
+      "invariants": ["INV-005"],
+      "regressionTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"]
+    },
+    {
+      "id": "REG-006",
+      "riskId": "RISK-006",
+      "title": "Overdue cancel_requested invocations resolve to canceled and retryable failed invocations can be canceled",
+      "goldenPaths": ["GP-COORD-003"],
+      "invariants": ["INV-006"],
+      "regressionTests": ["tests/typescript/unit/verification/formalSpecs.test.ts"]
+    },
+    {
+      "id": "REG-007",
+      "riskId": "RISK-007",
+      "title": "Read and approve admin tokens must be denied plaintext application and workload secret reads",
+      "goldenPaths": ["GP-API-002"],
+      "invariants": ["INV-013"],
+      "regressionTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"]
+    },
+    {
+      "id": "REG-008",
+      "riskId": "RISK-008",
+      "title": "Rego static validator must reject indexed and ref-head result rules",
+      "goldenPaths": ["GP-API-003"],
+      "invariants": ["INV-012"],
+      "regressionTests": ["tests/typescript/security/goldenPaths/goldenPathSecurity.test.ts"]
+    },
+    {
+      "id": "REG-009",
+      "riskId": "RISK-009",
+      "title": "Zone events session label filter must use parameterized text[] instead of brace interpolation",
+      "goldenPaths": ["GP-API-001"],
+      "invariants": ["INV-014"],
+      "regressionTests": ["tests/typescript/unit/verification/architectureEnforcement.test.ts"]
+    },
+    {
+      "id": "REG-010",
+      "riskId": "RISK-010",
+      "title": "TS, Go, and Python SDKs must enforce identical malformed-claim, epoch-0, empty-scope, and Bearer rules",
+      "goldenPaths": ["GP-SDK-001"],
+      "invariants": ["INV-010"],
+      "regressionTests": ["tests/typescript/contract/interoperability/parity.test.ts"]
+    },
+    {
+      "id": "REG-011",
+      "riskId": "RISK-011",
+      "title": "Unknown workload dummy Argon2id derivation must honor concurrency semaphore",
+      "goldenPaths": ["GP-STS-001"],
+      "invariants": ["INV-009"],
+      "regressionTests": ["tests/source/go/services/sts/internal/security_regression_test.go"]
+    },
+    {
+      "id": "REG-012",
+      "riskId": "RISK-012",
+      "title": "STS exchange must bind approval holds to evaluated OPA bundle and reject policy drift",
+      "goldenPaths": ["GP-STS-001"],
+      "invariants": ["INV-017"],
+      "regressionTests": ["tests/typescript/unit/verification/formalSpecs.test.ts"]
+    },
+    {
+      "id": "REG-013",
+      "riskId": "RISK-013",
+      "title": "Gateway streamCopyWithDeadline must re-check revocations after src.Read before writing",
+      "goldenPaths": ["GP-GW-001"],
+      "invariants": ["INV-018"],
+      "regressionTests": ["tests/source/go/services/gateway/internal/security_regression_test.go"]
+    },
+    {
+      "id": "REG-014",
+      "riskId": "RISK-014",
+      "title": "Web console requestList must invoke interceptDeploymentDenial on 403 access_denied",
+      "goldenPaths": ["GP-AUTH-001"],
+      "invariants": ["INV-004"],
+      "regressionTests": ["tests/typescript/unit/web/goldenPathUx.test.tsx"]
+    },
+    {
+      "id": "REG-015",
+      "riskId": "RISK-015",
+      "title": "API fuzz tests must strictly reject HTTP 5xx server crashes",
+      "goldenPaths": ["GP-API-001"],
+      "invariants": ["INV-019"],
+      "regressionTests": ["tests/typescript/fuzz/api/exchange-inputs.test.ts"]
+    }
+  ]
+}
