@@ -306,7 +306,8 @@ export const invocationsRoutes: FastifyPluginAsync = async (fastify) => {
              cancel_requested_at = now(),
              metadata_json = metadata_json || $3::jsonb,
              updated_at = now()
-         WHERE zone_id = $1 AND id = $2 AND status NOT IN ('succeeded', 'canceled', 'timed_out', 'dead', 'failed')
+         WHERE zone_id = $1 AND id = $2
+           AND (status IN ('pending', 'running') OR (status = 'failed' AND attempts < max_attempts))
          ${INVOCATION_RETURNING}`,
         [zoneId, id, JSON.stringify(body.reason ? { cancel_reason: body.reason } : {})],
       )
@@ -314,7 +315,8 @@ export const invocationsRoutes: FastifyPluginAsync = async (fastify) => {
         await client.query('ROLLBACK')
         return reply.code(409).send({ error: 'invocation_not_cancelable' })
       }
-      await enqueueInvocationEvent(client, zoneId, rows[0].service_id, id, 'invocation.cancel_requested', rows[0].attempts)
+      const eventType = rows[0].status === 'canceled' ? 'invocation.canceled' : 'invocation.cancel_requested'
+      await enqueueInvocationEvent(client, zoneId, rows[0].service_id, id, eventType, rows[0].attempts)
       await client.query('COMMIT')
       return rows[0]
     } catch (err) {
@@ -404,8 +406,10 @@ async function loadInvocationSessions(
      WHERE zone_id = $1
        AND id = ANY($2::text[])
        AND status = 'active'
-       AND ttl_seconds IS NOT NULL
-       AND started_at + (ttl_seconds * interval '1 second') > now()
+       AND (
+         (lifecycle = 'service' AND heartbeat_deadline_at IS NOT NULL AND heartbeat_deadline_at > now())
+         OR (ttl_seconds IS NOT NULL AND started_at + (ttl_seconds * interval '1 second') > now())
+       )
      FOR SHARE`,
     [zoneId, ids],
   )

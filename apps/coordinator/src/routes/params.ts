@@ -4,9 +4,10 @@
 // Shared Zod schemas and helpers for validating coordinator route params.
 
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import { ROUTE_ID_PATTERN } from '@caracalai/server-core'
 import { z } from 'zod'
 
-export const CoordinatorIdPattern = /^[A-Za-z0-9_.\-:]{1,128}$/
+export const CoordinatorIdPattern = ROUTE_ID_PATTERN
 
 const CoordinatorId = z.string().regex(CoordinatorIdPattern)
 

@@ -206,7 +206,7 @@ export const delegationsRoutes: FastifyPluginAsync = async (fastify) => {
       }
       const parents = await activeParentDelegations(client, zoneId, body.source_session_id)
       let parentEdgeId: string | null = null
-      if (parents.length > 0) {
+      if (parents.length > 0 || body.parent_edge_id) {
         const parent = body.parent_edge_id
           ? parents.find((item) => item.id === body.parent_edge_id)
           : parents.length === 1
@@ -853,8 +853,13 @@ function resourcesNarrowParent(
 ): boolean {
   const parentIdentifiers = new Set(parentConstraints.resources ?? [])
   if (parent.resource_id) {
-    if (childResourceId === parent.resource_id) return true
-    return childResources.length > 0 && childResources.every((resource) => resource.id === parent.resource_id)
+    if (childResources.length > 0) {
+      return (
+        childResources.every((resource) => resource.id === parent.resource_id) &&
+        (childResourceId === null || childResourceId === parent.resource_id)
+      )
+    }
+    return childResourceId === parent.resource_id
   }
   if (parentIdentifiers.size > 0) {
     return childResources.length > 0 && childResources.every((resource) => parentIdentifiers.has(resource.identifier))

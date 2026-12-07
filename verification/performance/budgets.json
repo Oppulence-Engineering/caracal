@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0.0",
+  "budgets": [
+    {
+      "id": "PERF-ALLOWLIST-RESOLVE",
+      "description": "Allowlist resolveAccess evaluation per request (file + env merge)",
+      "goldenPath": "GP-AUTH-001",
+      "iterations": 200,
+      "maxP95Ms": 5,
+      "maxHeapDeltaMb": 16
+    },
+    {
+      "id": "PERF-ACCOUNT-ASSERTION",
+      "description": "Per-account HMAC assertion sign + verifyAccountAssertion round-trip",
+      "goldenPath": "GP-AUTH-002",
+      "iterations": 500,
+      "maxP95Ms": 2,
+      "maxHeapDeltaMb": 16
+    },
+    {
+      "id": "PERF-REGO-VALIDATE",
+      "description": "Rego data-document static validation (validateAuthzPolicy)",
+      "goldenPath": "GP-API-003",
+      "iterations": 300,
+      "maxP95Ms": 5,
+      "maxHeapDeltaMb": 16
+    },
+    {
+      "id": "PERF-IDEMPOTENCY-DIGEST",
+      "description": "Canonical JSON serialization + SHA-256 requestDigest on nested delegation payload",
+      "goldenPath": "GP-COORD-003",
+      "iterations": 500,
+      "maxP95Ms": 3,
+      "maxHeapDeltaMb": 16
+    },
+    {
+      "id": "PERF-ROUTE-VALIDATION",
+      "description": "Canonical zonePolicy route classification + change-impact analysis",
+      "goldenPath": "GP-API-001",
+      "iterations": 200,
+      "maxP95Ms": 10,
+      "maxHeapDeltaMb": 24
+    },
+    {
+      "id": "PERF-MANDATE-VERIFY",
+      "description": "ES256 JWT signing and local JWKS verification round-trip",
+      "goldenPath": "GP-SDK-001",
+      "iterations": 100,
+      "maxP95Ms": 15,
+      "maxHeapDeltaMb": 24
+    }
+  ]
+}

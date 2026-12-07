@@ -11,6 +11,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 // Forging an assertion requires that token, whose holder already has full deployment authority -
 // so the assertion grants nothing a god-token holder did not already have, exactly like the
 // derived Console read/write tokens.
+export const ACCOUNT_ASSERTION_HEADER = 'x-caracal-account'
+
 const ACCOUNT_ASSERTION_LABEL = 'caracal:account:v1'
 const ACCOUNT_ASSERTION_PREFIX = 'v1'
 

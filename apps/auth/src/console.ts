@@ -5,11 +5,13 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
+  ACCOUNT_ASSERTION_HEADER,
   discoverAdminToken,
   discoverCoordinatorToken,
   deriveConsoleReadToken,
   deriveConsoleWriteToken,
   deriveConsoleApproveToken,
+  isValidRouteId,
   pathOnly,
   signAccountAssertion,
 } from '@caracalai/server-core'
@@ -102,8 +104,6 @@ function coordinatorToken(): string | undefined {
   return discoverCoordinatorToken(undefined, { preferGenerated: isLocalUrl(coordinatorUrl()) })
 }
 
-// The header the per-account assertion is carried in, matching the API's verifier.
-const ACCOUNT_ASSERTION_HEADER = 'x-caracal-account'
 // The assertion's lifetime: long enough to cover a proxied request with clock skew, short enough
 // that a captured assertion is only briefly replayable. Replay on the internal hop grants strictly
 // less than the admin bearer already present there, so this is a tight bound on an already-low risk.
@@ -286,7 +286,7 @@ const DIAGNOSTICS_TTL_MS = 8_000
 interface DiagnosticsCacheEntry {
   at: number
   generation: number
-  payload: DoctorReport & { generatedAt: string }
+  payload: ReturnType<typeof redactDiagnostics> & { generatedAt: string }
 }
 const diagnosticsCache = new Map<string, DiagnosticsCacheEntry>()
 const diagnosticsInFlight = new Map<string, Promise<DiagnosticsCacheEntry>>()
@@ -327,12 +327,12 @@ async function computeDiagnostics(account: string | undefined): Promise<Diagnost
     localEnvironment: false,
   })
   const generatedAt = new Date().toISOString()
-  return { at: Date.now(), generation, payload: { ...report, generatedAt } }
+  return { at: Date.now(), generation, payload: { ...redactDiagnostics(report), generatedAt } }
 }
 
 // The doctor engine reports for a host-side operator, where probed URLs are the
 // most useful diagnostic detail; redactDiagnostics strips that topology before
-// the report crosses the trust boundary to a browser.
+// the report is cached or crosses the trust boundary to a browser.
 async function handleDiagnostics(res: ServerResponse, account: string | undefined, accountId: string): Promise<void> {
   if (!adminToken()) {
     sendJson(res, 503, { error: 'control_plane_not_configured' })
@@ -364,17 +364,13 @@ async function handleDiagnostics(res: ServerResponse, account: string | undefine
   // Cache only results that still reflect the current generation; a report computed across a
   // mutation is served once but never cached, so the next read recomputes against fresh state.
   if (entry.generation === diagnosticsGeneration) diagnosticsCache.set(key, entry)
-  sendJson(res, 200, { ...redactDiagnostics(entry.payload), generatedAt: entry.payload.generatedAt })
+  sendJson(res, 200, entry.payload)
 }
 
 // Forwards a console request to an upstream control-plane service under a service credential.
 // When fallbackToken is given and the first attempt is rejected as an unrecognized token
 // (401), the request is retried once with the fallback before any byte is written to the
-// client. That lets the read path present the read-only credential first and transparently
-// fall back to the full admin token if the read token is not yet provisioned or its
-// derivation has drifted, so the console never breaks while still preferring least privilege.
-// The fallback only triggers on 401 (bad credential); a 403 is a genuine authorization denial
-// and is surfaced unchanged.
+// client. Account-bound requests never escalate to the unbound bootstrap admin token.
 async function forwardProxy(
   req: IncomingMessage,
   res: ServerResponse,
@@ -420,8 +416,8 @@ async function forwardProxy(
         signal: controller.signal,
       })
     let upstream = await attempt(token)
-    if (shouldRetryWithFallback(upstream.status, token, fallbackToken) && fallbackToken) {
-      logger.warn('read token rejected; retrying with admin token', { id, path: targetPath(target) })
+    if (shouldRetryWithFallback(upstream.status, token, fallbackToken, Boolean(account)) && fallbackToken) {
+      logger.warn('derived token rejected; retrying with admin token', { id, path: targetPath(target) })
       // Release the rejected response's body so its connection is not held until GC.
       await upstream.body?.cancel().catch(() => {})
       upstream = await attempt(fallbackToken)
@@ -609,13 +605,19 @@ async function handleControlToken(req: IncomingMessage, res: ServerResponse, id:
     return
   }
 
+  if (!isValidRouteId(zoneId) || !isValidRouteId(keyId)) {
+    sendJson(res, 400, { error: 'invalid_control_key_identifier' })
+    return
+  }
+
   let application: Parameters<typeof controlKeyRecord>[0]
   try {
-    // Reading the control key's application record is a read, so it presents the read-only
-    // token and falls back to the admin token only if that token is unrecognized - the same
-    // credential policy the proxy uses, so this read never carries the god token on its normal
-    // path.
-    const url = `${apiUrl()}/v1/zones/${encodeURIComponent(zoneId)}/applications/${encodeURIComponent(keyId)}`
+    const rest = `/v1/zones/${encodeURIComponent(zoneId)}/applications/${encodeURIComponent(keyId)}`
+    const url = safeTarget(apiUrl(), rest, '/v1/')
+    if (!url) {
+      sendJson(res, 400, { error: 'invalid_control_key_identifier' })
+      return
+    }
     const credential = selectProxyCredential(
       'GET',
       new URL(url).pathname,
@@ -628,7 +630,10 @@ async function handleControlToken(req: IncomingMessage, res: ServerResponse, id:
     if (account) readHeaders[ACCOUNT_ASSERTION_HEADER] = account
     const readWith = (bearer: string): Promise<Response> => fetch(url, { headers: { Authorization: `Bearer ${bearer}`, ...readHeaders } })
     let upstream = await readWith(credential.token)
-    if (shouldRetryWithFallback(upstream.status, credential.token, credential.fallbackToken) && credential.fallbackToken) {
+    if (
+      shouldRetryWithFallback(upstream.status, credential.token, credential.fallbackToken, Boolean(account)) &&
+      credential.fallbackToken
+    ) {
       await upstream.body?.cancel().catch(() => {})
       upstream = await readWith(credential.fallbackToken)
     }

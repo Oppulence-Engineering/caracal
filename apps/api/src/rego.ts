@@ -113,10 +113,11 @@ export function parseRego(content: string): RegoCheck {
   }
 
   const rules = new Set<string>()
-  const ruleRe = /(?:^|\n)\s*(default\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*(?:\(.*?\))?\s*(?::=|=|contains\s|\{|if\s)/g
+  const ruleRe =
+    /(?:^|[\n;])\s*(default\s+)?([a-zA-Z_][a-zA-Z0-9_]*)(?:\s*(?:\[[\s\S]*?\]|\.[a-zA-Z_][a-zA-Z0-9_]*))*\s*(?:\([^)]*\))?\s*(?::=|=(?!=)|contains\s|\{|if(?:\s|\{))/g
   for (const m of source.matchAll(ruleRe)) {
     const name = m[2]
-    if (name === 'package' || name === 'import' || name === 'else' || name === 'with') continue
+    if (name === 'package' || name === 'import' || name === 'else' || name === 'with' || name === 'input' || name === 'data') continue
     rules.add(name)
   }
 

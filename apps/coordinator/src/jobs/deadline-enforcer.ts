@@ -15,7 +15,7 @@ interface OverdueRow {
   id: string
   zone_id: string
   service_id: string
-  status: 'failed' | 'timed_out'
+  status: 'failed' | 'timed_out' | 'canceled'
   attempts: number
 }
 
@@ -32,14 +32,18 @@ export async function runDeadlineSweep(db: Pool): Promise<number> {
     }
     const { rows } = await client.query<OverdueRow>(
       `UPDATE agent_invocations AS i
-       SET status = CASE WHEN i.attempts < i.max_attempts THEN 'failed' ELSE 'timed_out' END,
+       SET status = CASE
+             WHEN i.status = 'cancel_requested' THEN 'canceled'
+             WHEN i.attempts < i.max_attempts THEN 'failed'
+             ELSE 'timed_out'
+           END,
            completed_at = now(),
            error_json = COALESCE(i.error_json, '{}'::jsonb)
                         || jsonb_build_object('reason', 'deadline_exceeded'),
            updated_at = now()
        WHERE i.id IN (
          SELECT id FROM agent_invocations
-         WHERE status = 'running'
+         WHERE status IN ('running', 'cancel_requested')
            AND deadline_at IS NOT NULL
            AND deadline_at < now()
          ORDER BY deadline_at

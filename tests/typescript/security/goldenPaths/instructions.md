@@ -1,0 +1,3 @@
+- This directory contains adversarial security regression tests covering Caracal's golden paths and business invariants.
+- Every test must assert explicit fail-closed HTTP status codes, error codes, or denial semantics and must not accept HTTP 5xx as passing.
+- Tests must not weaken security assertions or skip negative adversarial cases.

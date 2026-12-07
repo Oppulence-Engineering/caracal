@@ -30,7 +30,8 @@ func TestExtractBearerAcceptsCaseAndWhitespace(t *testing.T) {
 	}{
 		{"Bearer abc", "abc", true},
 		{"bearer abc", "abc", true},
-		{"  Bearer   abc.def.ghi  ", "abc.def.ghi", true},
+		{"Bearer   abc.def.ghi  ", "abc.def.ghi", true},
+		{"  Bearer   abc.def.ghi  ", "", false},
 		{"Bearer abc def", "abc def", true},
 		{"Basic abc", "", false},
 		{"Bearer", "", false},
@@ -43,6 +44,31 @@ func TestExtractBearerAcceptsCaseAndWhitespace(t *testing.T) {
 				t.Fatalf("got token=%q ok=%v, want token=%q ok=%v", token, ok, tt.token, tt.ok)
 			}
 		})
+	}
+}
+
+type epochRevocations struct {
+	fakeRevocations
+	epoch int64
+}
+
+func (e *epochRevocations) CurrentDelegationEpoch(string) int64                    { return e.epoch }
+func (e *epochRevocations) MarkDelegationEpoch(string, int64, time.Duration) error { return nil }
+
+func TestCheckActiveAuthorityRejectsExplicitEpochZeroWhenZoneEpochAdvanced(t *testing.T) {
+	revocations := &epochRevocations{epoch: 1}
+	claims := identity.Claims{
+		Sub:                   "user-1",
+		ZoneID:                "zone-1",
+		AuthorityRecordID:     "ar-1",
+		RootAuthorityRecordID: "ar-root",
+		ExpiresAt:             time.Now().Add(time.Minute).Unix(),
+		GraphEpoch:            0,
+		HasGraphEpoch:         true,
+	}
+	authErr := CheckActiveAuthority(claims, revocations, time.Now())
+	if authErr == nil || authErr.Code != ErrDelegationStale {
+		t.Fatalf("expected delegation_stale for explicit graph_epoch=0, got %+v", authErr)
 	}
 }
 

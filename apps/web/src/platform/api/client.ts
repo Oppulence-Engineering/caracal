@@ -485,6 +485,7 @@ async function requestList<T>(
       parsed && typeof parsed === "object" && parsed !== null && "error" in parsed
         ? String((parsed as { error: unknown }).error)
         : res.statusText || "request_failed";
+    interceptDeploymentDenial(res.status, code);
     throw new ConsoleApiError(res.status, code, parsed);
   }
   const envelope = (parsed ?? {}) as { items?: T[]; next_cursor?: string | null };

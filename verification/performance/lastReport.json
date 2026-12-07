@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-07T07:21:21.240Z",
+  "ok": true,
+  "results": [
+    {
+      "id": "PERF-ALLOWLIST-RESOLVE",
+      "goldenPath": "GP-AUTH-001",
+      "ok": true,
+      "maxP95Ms": 5,
+      "maxHeapDeltaMb": 16,
+      "p50Ms": 0.015,
+      "p95Ms": 0.028,
+      "p99Ms": 0.066,
+      "heapDeltaMb": 0.54
+    },
+    {
+      "id": "PERF-ACCOUNT-ASSERTION",
+      "goldenPath": "GP-AUTH-002",
+      "ok": true,
+      "maxP95Ms": 2,
+      "maxHeapDeltaMb": 16,
+      "p50Ms": 0.021,
+      "p95Ms": 0.056,
+      "p99Ms": 0.083,
+      "heapDeltaMb": 1.82
+    },
+    {
+      "id": "PERF-REGO-VALIDATE",
+      "goldenPath": "GP-API-003",
+      "ok": true,
+      "maxP95Ms": 5,
+      "maxHeapDeltaMb": 16,
+      "p50Ms": 0.034,
+      "p95Ms": 0.083,
+      "p99Ms": 0.332,
+      "heapDeltaMb": 3.84
+    },
+    {
+      "id": "PERF-IDEMPOTENCY-DIGEST",
+      "goldenPath": "GP-COORD-003",
+      "ok": true,
+      "maxP95Ms": 3,
+      "maxHeapDeltaMb": 16,
+      "p50Ms": 0.014,
+      "p95Ms": 0.086,
+      "p99Ms": 0.198,
+      "heapDeltaMb": -5.41
+    },
+    {
+      "id": "PERF-ROUTE-VALIDATION",
+      "goldenPath": "GP-API-001",
+      "ok": true,
+      "maxP95Ms": 10,
+      "maxHeapDeltaMb": 24,
+      "p50Ms": 0.377,
+      "p95Ms": 0.751,
+      "p99Ms": 1.226,
+      "heapDeltaMb": 1.44
+    },
+    {
+      "id": "PERF-MANDATE-VERIFY",
+      "goldenPath": "GP-SDK-001",
+      "ok": true,
+      "maxP95Ms": 15,
+      "maxHeapDeltaMb": 24,
+      "p50Ms": 0.325,
+      "p95Ms": 0.523,
+      "p99Ms": 1.012,
+      "heapDeltaMb": -4.33
+    }
+  ]
+}

@@ -79,21 +79,23 @@ func readChain(raw any) ([]ChainHop, bool) {
 	return out, true
 }
 
-func readStringSlice(raw any) []string {
+func readStringSlice(raw any) ([]string, bool) {
 	if raw == nil {
-		return nil
+		return nil, true
 	}
 	list, ok := raw.([]any)
 	if !ok {
-		return nil
+		return nil, false
 	}
 	out := make([]string, 0, len(list))
 	for _, v := range list {
-		if s, ok := v.(string); ok {
-			out = append(out, s)
+		s, ok := v.(string)
+		if !ok || s == "" {
+			return nil, false
 		}
+		out = append(out, s)
 	}
-	return out
+	return out, true
 }
 
 func requiredString(claims jwt.MapClaims, name string) (string, bool) {
@@ -260,7 +262,10 @@ func VerifyContext(ctx context.Context, tokenStr string, cfg Config) (Claims, er
 			return Claims{}, &ScopeMissingError{Scope: required}
 		}
 	}
-	targetResources := readStringSlice(mapClaims["target"])
+	targetResources, ok := readStringSlice(mapClaims["target"])
+	if !ok {
+		return Claims{}, ErrTokenInvalid
+	}
 	for _, target := range cfg.RequiredTargets {
 		found := false
 		for _, resource := range targetResources {
@@ -294,8 +299,15 @@ func VerifyContext(ctx context.Context, tokenStr string, cfg Config) (Claims, er
 	if !ok {
 		return Claims{}, ErrTokenInvalid
 	}
-	path := readStringSlice(mapClaims["delegation_path"])
+	path, ok := readStringSlice(mapClaims["delegation_path"])
+	if !ok {
+		return Claims{}, ErrTokenInvalid
+	}
 
+	_, hasGraphEpoch := mapClaims["delegation_graph_epoch"]
+	if hasGraphEpoch && mapClaims["delegation_graph_epoch"] == nil {
+		hasGraphEpoch = false
+	}
 	graphEpochValue, ok := optionalInt(mapClaims, "delegation_graph_epoch")
 	if !ok {
 		return Claims{}, ErrTokenInvalid
@@ -352,6 +364,7 @@ func VerifyContext(ctx context.Context, tokenStr string, cfg Config) (Claims, er
 		DelegationPath:        path,
 		DelegationChain:       chain,
 		GraphEpoch:            graphEpoch,
+		HasGraphEpoch:         hasGraphEpoch,
 		HopCount:              hopCount,
 	}, nil
 }

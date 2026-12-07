@@ -228,6 +228,14 @@ class VerifyConfigTests(unittest.IsolatedAsyncioTestCase):
         claims = await verify_config(token, cfg)
         self.assertEqual(claims.sub, "user1")
 
+    async def test_accepts_empty_scope_string_for_sdk_parity(self) -> None:
+        claims = await self._verify({"scope": ""})
+        self.assertEqual(claims.scope, "")
+
+    async def test_rejects_non_string_scope_claim(self) -> None:
+        with self.assertRaises(TokenInvalidError):
+            await self._verify({"scope": 123})
+
 
 class VerifyChainContainsTests(unittest.TestCase):
     def _claims(
