@@ -92,7 +92,7 @@ func (r *revokingChunkReader) Read(p []byte) (int, error) {
 	}
 	n := copy(p, r.chunks[r.index])
 	r.index++
-	if r.index == 1 {
+	if r.index == 2 {
 		r.revoked.Store(true)
 	}
 	return n, nil

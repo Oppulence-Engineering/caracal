@@ -1,2 +1,26 @@
 # Maintainers listed here review and approve contributor pull requests
 * @rawx18 @slo-pix
+
+# Protected golden path verification, formal specs, ADRs, CI gates, and agent instructions
+/AGENTS.md @rawx18 @slo-pix
+/.claude/CLAUDE.md @rawx18 @slo-pix
+/.claude/rules/ @rawx18 @slo-pix
+/.github/instructions/ @rawx18 @slo-pix
+/governance/INCIDENT_REGRESSION_LOOP.md @rawx18 @slo-pix
+/verification/ @rawx18 @slo-pix
+/docs/adr/ @rawx18 @slo-pix
+/.github/workflows/ @rawx18 @slo-pix
+/.github/CODEOWNERS @rawx18 @slo-pix
+/vitest.config.ts @rawx18 @slo-pix
+/eslint.config.js @rawx18 @slo-pix
+/scripts/validateVerificationRegistry.mjs @rawx18 @slo-pix
+/scripts/buildDependencyGraph.mjs @rawx18 @slo-pix
+/scripts/checkArchitecture.mjs @rawx18 @slo-pix
+/scripts/changeImpact.mjs @rawx18 @slo-pix
+/scripts/verifyFormalSpecs.mjs @rawx18 @slo-pix
+/scripts/verifyMigrationsStatic.mjs @rawx18 @slo-pix
+/scripts/verifyPerformanceBudgets.mjs @rawx18 @slo-pix
+/scripts/runMutationTests.mjs @rawx18 @slo-pix
+/scripts/checkVerificationIntegrity.mjs @rawx18 @slo-pix
+/scripts/generateQualityDashboard.mjs @rawx18 @slo-pix
+/scripts/validateWorkflows.mjs @rawx18 @slo-pix

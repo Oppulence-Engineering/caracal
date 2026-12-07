@@ -4,9 +4,10 @@
 // Shared Zod schemas and helpers for validating route params.
 
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import { ROUTE_ID_PATTERN } from '@caracalai/server-core'
 import { z } from 'zod'
 
-const idShape = z.string().regex(/^[A-Za-z0-9_.\-:]{1,128}$/)
+const idShape = z.string().regex(ROUTE_ID_PATTERN)
 
 export const ZoneParams = z.object({ zoneId: idShape })
 export const ZoneIdParams = z.object({ zoneId: idShape, id: idShape })

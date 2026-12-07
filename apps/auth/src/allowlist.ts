@@ -28,41 +28,47 @@ export interface EnforcementContext {
   }
 }
 
+interface ReadEntriesResult {
+  entries: Entries
+  corrupt: boolean
+}
+
 // Reads the allowlist fresh on every call so `caracal allowlist` changes on the host take
-// effect on the next request without a restart. Anything missing, malformed, or unexpected
-// reads as an empty list, which falls back to the deployment's registration posture; a
-// malformed individual entry reads as absent, so every parse error fails closed.
-function readEntries(path: string): Entries {
-  if (!path) return {}
+// effect on the next request without a restart. An absent file falls back to deployment posture;
+// any unreadable or malformed file fails closed regardless of registration posture.
+function readEntries(path: string): ReadEntriesResult {
+  if (!path) return { entries: {}, corrupt: false }
   let raw: string
   try {
     raw = readFileSync(path, 'utf8')
   } catch (err) {
-    // An absent file is the normal "no allowlist" state and falls back to the deployment posture.
-    // Any other read failure - most often the container's user lacking permission on the
-    // bind-mounted file - would otherwise deny every operator with a misleading "unlisted" reason,
-    // so name the real cause explicitly while still failing closed.
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-      logger.error('operator allowlist is present but unreadable; denying all access until fixed', {
-        path,
-        code: (err as NodeJS.ErrnoException).code,
-      })
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { entries: {}, corrupt: false }
     }
-    return {}
+    logger.error('operator allowlist is present but unreadable; denying all access until fixed', {
+      path,
+      code: (err as NodeJS.ErrnoException).code,
+    })
+    return { entries: {}, corrupt: true }
   }
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch {
-    return {}
+    logger.error('operator allowlist is malformed; denying all access until fixed', { path })
+    return { entries: {}, corrupt: true }
   }
   const emails = (parsed as { emails?: unknown } | null)?.emails
-  if (typeof emails !== 'object' || emails === null || Array.isArray(emails)) return {}
+  if (typeof emails !== 'object' || emails === null || Array.isArray(emails)) {
+    logger.error('operator allowlist is malformed; denying all access until fixed', { path })
+    return { entries: {}, corrupt: true }
+  }
   const entries: Entries = {}
   for (const [email, status] of Object.entries(emails)) {
-    if (status === 'active' || status === 'locked' || status === 'removed') entries[email] = status
+    const key = email.trim().toLowerCase()
+    if (key && (status === 'active' || status === 'locked' || status === 'removed')) entries[key] = status
   }
-  return entries
+  return { entries, corrupt: false }
 }
 
 // Declarative admission for platforms without a writable host: a comma-separated
@@ -89,8 +95,12 @@ function envEntries(raw: string): Entries {
 export function resolveAccess(email: string, cfg: AllowlistConfig): AccessDecision {
   const normalized = email.trim().toLowerCase()
   if (!normalized) return 'denied'
-  const entries = { ...envEntries(cfg.operatorAllowlistEnv), ...readEntries(cfg.operatorAllowlistFile) }
-  const match = entries[normalized] ?? entries[normalized.slice(normalized.indexOf('@'))]
+  const fileResult = readEntries(cfg.operatorAllowlistFile)
+  if (fileResult.corrupt) return 'denied'
+  const entries = { ...envEntries(cfg.operatorAllowlistEnv), ...fileResult.entries }
+  const atIndex = normalized.indexOf('@')
+  const domainKey = atIndex > 0 ? normalized.slice(atIndex) : ''
+  const match = entries[normalized] ?? (domainKey ? entries[domainKey] : undefined)
   if (match === 'active') return 'allowed'
   if (match === 'locked') return 'locked'
   if (match === 'removed') return 'removed'

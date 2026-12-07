@@ -265,7 +265,13 @@ async def verify_config(token: str, config: JwtConfig) -> Claims:
 
     delegation_path = _string_list(decoded, "delegation_path")
     graph_epoch = _optional_int(decoded, "delegation_graph_epoch")
-    scope = _required_str(decoded, "scope") if "scope" in decoded else ""
+    raw_scope = decoded.get("scope")
+    if raw_scope is None:
+        scope = ""
+    elif isinstance(raw_scope, str):
+        scope = raw_scope
+    else:
+        raise TokenInvalidError("Invalid claim: scope")
     target_resources = _string_list(decoded, "target")
     for target in config.required_targets:
         if target not in target_resources:

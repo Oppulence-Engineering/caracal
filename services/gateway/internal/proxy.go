@@ -784,6 +784,13 @@ func streamCopyWithDeadline(w io.Writer, src io.ReadCloser, flusher http.Flusher
 		}
 		n, rerr := src.Read(buf)
 		if n > 0 {
+			if revocations.IsRevoked(ids.AuthorityRecordID) ||
+				revocations.IsRevoked(ids.RootAuthorityRecordID) ||
+				revocations.IsSessionRevoked(ids.SessionID) ||
+				revocations.IsDelegationRevoked(ids.DelegationEdgeID) {
+				_ = src.Close()
+				return total, true, nil
+			}
 			if streaming && controller != nil {
 				_ = controller.SetWriteDeadline(time.Now().Add(streamIdle))
 			}

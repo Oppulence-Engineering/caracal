@@ -1,0 +1,177 @@
+# Copyright (C) 2026 Garudex Labs.  All Rights Reserved.
+# Caracal, a product of Garudex Labs
+#
+# Enforces golden path registries, architectural ADRs, formal specifications, migration safety, verification integrity, and scheduled mutation and performance gates.
+
+name: verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  merge_group:
+  schedule:
+    - cron: '23 7 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '24'
+  PNPM_VERSION: '11.1.1'
+  CI: true
+
+jobs:
+  tier0:
+    name: Tier 0 — Registry, Architecture, Integrity & Impact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tier: ${{ steps.impact.outputs.tier }}
+      doc_only: ${{ steps.impact.outputs.doc_only }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate golden path, invariant, regression, and spec registries
+        shell: bash
+        run: node scripts/validateVerificationRegistry.mjs
+
+      - name: Verify dependency graph is up to date
+        shell: bash
+        run: node scripts/buildDependencyGraph.mjs --check
+
+      - name: Enforce architectural ADRs
+        shell: bash
+        run: node scripts/checkArchitecture.mjs
+
+      - name: Enforce verification infrastructure and AGENTS.md integrity
+        shell: bash
+        run: node scripts/checkVerificationIntegrity.mjs
+
+      - name: Run change-impact analysis
+        id: impact
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          BASE_SHA="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            node scripts/changeImpact.mjs --base "$BASE_SHA" --json > impact.json
+          else
+            node scripts/changeImpact.mjs --base HEAD~1 --json > impact.json || node scripts/changeImpact.mjs --json > impact.json
+          fi
+          cat impact.json
+          echo "tier=$(node -e "console.log(JSON.parse(require('fs').readFileSync('impact.json','utf8')).tier)")" >> "$GITHUB_OUTPUT"
+          echo "doc_only=$(node -e "console.log(JSON.parse(require('fs').readFileSync('impact.json','utf8')).docOnly)")" >> "$GITHUB_OUTPUT"
+
+  tier2:
+    name: Tier 2 — Formal Specs, Migrations & Verification Suites
+    needs: tier0
+    if: always() && needs.tier0.result == 'success' && (needs.tier0.outputs.doc_only != 'true' || github.event_name != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      - name: Build TypeScript workspace
+        shell: bash
+        run: pnpm run build:typescript
+
+      - name: Verify formal TLA+ models and negative counterexamples
+        shell: bash
+        run: node scripts/verifyFormalSpecs.mjs
+
+      - name: Verify static database migration safety
+        shell: bash
+        run: node scripts/verifyMigrationsStatic.mjs
+
+      - name: Run verification, security, concurrency, fuzz, and UX suites
+        shell: bash
+        run: npx vitest run tests/typescript/unit/verification tests/typescript/security/goldenPaths tests/typescript/fuzz/api tests/typescript/unit/web/goldenPathUx.test.tsx
+
+      - name: Verify performance budgets
+        shell: bash
+        run: node scripts/verifyPerformanceBudgets.mjs
+
+  tier5:
+    name: Tier 5 — Scheduled Mutation Testing & Quality Dashboard
+    needs: tier2
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      - name: Build TypeScript workspace
+        shell: bash
+        run: pnpm run build:typescript
+
+      - name: Run golden path mutation tests
+        shell: bash
+        run: node scripts/runMutationTests.mjs
+
+      - name: Generate engineering quality dashboard
+        shell: bash
+        run: node scripts/generateQualityDashboard.mjs

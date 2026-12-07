@@ -444,11 +444,20 @@ func TestClaimReaderEdgeCases(t *testing.T) {
 	if !ok || len(chain) != 1 || chain[0].ApplicationID != "app-1" {
 		t.Fatalf("unexpected chain: %#v", chain)
 	}
-	if readStringSlice(nil) != nil || readStringSlice("bad") != nil {
-		t.Fatal("invalid string slice shapes should return nil")
+	if got, ok := readStringSlice(nil); !ok || got != nil {
+		t.Fatalf("nil string slice should return nil, true; got %#v, %v", got, ok)
 	}
-	if got := readStringSlice([]any{"a", 1, "b"}); strings.Join(got, ",") != "a,b" {
-		t.Fatalf("unexpected strings: %#v", got)
+	if _, ok := readStringSlice("bad"); ok {
+		t.Fatal("non-array string slice should be rejected")
+	}
+	if _, ok := readStringSlice([]any{"a", 1, "b"}); ok {
+		t.Fatal("non-string element in string slice should be rejected")
+	}
+	if _, ok := readStringSlice([]any{"a", ""}); ok {
+		t.Fatal("empty string element in string slice should be rejected")
+	}
+	if got, ok := readStringSlice([]any{"a", "b"}); !ok || strings.Join(got, ",") != "a,b" {
+		t.Fatalf("unexpected strings: %#v ok=%v", got, ok)
 	}
 	if !requiredNumeric(jwt.MapClaims{"iat": float64(1)}, "iat") ||
 		!requiredNumeric(jwt.MapClaims{"iat": int64(1)}, "iat") ||

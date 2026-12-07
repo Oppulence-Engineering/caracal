@@ -79,6 +79,23 @@ func (c *verifiedSecretCache) acquireSlot(ctx context.Context) (chan struct{}, b
 	}
 }
 
+// verifyDummy executes a dummy Argon2id derivation under the same concurrency slot budget
+// as real verifications so unknown-identity floods cannot bypass memory bounds.
+func (c *verifiedSecretCache) verifyDummy(ctx context.Context, presented string) {
+	if ctx.Err() != nil {
+		return
+	}
+	slots, ok := c.acquireSlot(ctx)
+	if !ok {
+		return
+	}
+	defer func() { <-slots }()
+	if ctx.Err() != nil {
+		return
+	}
+	verifyArgon2id("", presented)
+}
+
 // verify checks a presented secret against the stored Argon2id hash. The cached
 // digest comparison is constant-time, and any miss or mismatch falls through to a
 // full Argon2id derivation: the cache only ever accelerates the known-good secret,

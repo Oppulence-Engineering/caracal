@@ -5,7 +5,11 @@
 
 package internal
 
-import "testing"
+import (
+	"context"
+	"testing"
+	"time"
+)
 
 func TestSafeCapabilitiesExcludeRuntimeEscapeBuiltins(t *testing.T) {
 	forbidden := map[string]struct{}{
@@ -52,5 +56,40 @@ func TestGatewayActionInputOnlyCarriesTrustedOperation(t *testing.T) {
 				t.Fatalf("gatewayActionInput = %+v, want id=%q method=%q path=%q", got, tc.wantActionID, tc.wantMethod, tc.wantPath)
 			}
 		})
+	}
+}
+
+func TestVerifyDummyRespectsConcurrencySemaphore(t *testing.T) {
+	cache := &verifiedSecretCache{slots: make(chan struct{}, 1)}
+	cache.slots <- struct{}{}
+	done := make(chan struct{})
+	go func() {
+		cache.verifyDummy(context.Background(), "unknown-secret")
+		close(done)
+	}()
+	select {
+	case <-done:
+		<-cache.slots
+		t.Fatal("verifyDummy bypassed verifiedSecretCache concurrency cap")
+	case <-time.After(25 * time.Millisecond):
+	}
+	<-cache.slots
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("verifyDummy did not complete after slot release")
+	}
+}
+
+func TestSameApprovalPolicyDetectsBundleDrift(t *testing.T) {
+	base := ZoneBundleInfo{PolicySetVersionID: "pv-1", ManifestSHA: "sha-a"}
+	if !sameApprovalPolicy(base, ZoneBundleInfo{PolicySetVersionID: "pv-1", ManifestSHA: "sha-a"}) {
+		t.Fatal("identical bundles must match")
+	}
+	if sameApprovalPolicy(base, ZoneBundleInfo{PolicySetVersionID: "pv-2", ManifestSHA: "sha-a"}) {
+		t.Fatal("different PolicySetVersionID must be rejected")
+	}
+	if sameApprovalPolicy(base, ZoneBundleInfo{PolicySetVersionID: "pv-1", ManifestSHA: "sha-b"}) {
+		t.Fatal("different ManifestSHA must be rejected")
 	}
 }

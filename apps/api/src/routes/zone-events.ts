@@ -601,7 +601,7 @@ export const zoneEventsRoutes: FastifyPluginAsync = async (fastify) => {
     const q = parsed.data
 
     const conds = ['session.zone_id = $1']
-    const values: (string | number)[] = [params.zoneId]
+    const values: (string | number | string[])[] = [params.zoneId]
     if (q.status) {
       values.push(q.status)
       conds.push(`session.status = $${values.length}`)
@@ -623,8 +623,8 @@ export const zoneEventsRoutes: FastifyPluginAsync = async (fastify) => {
       conds.push(`ar.subject_id = $${values.length}`)
     }
     if (q.label) {
-      values.push(`{${q.label}}`)
-      conds.push(`session.labels @> $${values.length}`)
+      values.push([q.label])
+      conds.push(`session.labels @> $${values.length}::text[]`)
     }
 
     const cursor = q.cursor ? decodeCursor(q.cursor) : null

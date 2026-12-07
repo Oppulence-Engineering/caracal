@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "1.0.0",
+  "minVitestCoverage": {
+    "statements": 80,
+    "branches": 73,
+    "functions": 72,
+    "lines": 82
+  },
+  "minRegistryCounts": {
+    "goldenPaths": 14,
+    "invariants": 20,
+    "regressions": 15,
+    "formalSpecs": 4,
+    "adrs": 13,
+    "mutationTargets": 6,
+    "performanceBudgets": 6
+  },
+  "minGlobalMutationScore": 90,
+  "minTargetMutationScore": 90,
+  "minTotalMutations": 15,
+  "maxNonCriticalAllowlistSize": 25,
+  "minAgentsMdBytes": 4000,
+  "approvedContractMigrations": [],
+  "maxPerformanceP95Ms": {
+    "PERF-ALLOWLIST-RESOLVE": 5,
+    "PERF-ACCOUNT-ASSERTION": 2,
+    "PERF-REGO-VALIDATE": 5,
+    "PERF-IDEMPOTENCY-DIGEST": 3,
+    "PERF-ROUTE-VALIDATION": 10,
+    "PERF-MANDATE-VERIFY": 15
+  },
+  "protectedFiles": [
+    "AGENTS.md",
+    ".claude/CLAUDE.md",
+    ".claude/rules/file-header.md",
+    ".claude/rules/directory-instructions.md",
+    ".github/CODEOWNERS",
+    ".github/workflows/test.yml",
+    ".github/workflows/verification.yml",
+    "vitest.config.ts",
+    "eslint.config.js",
+    "governance/INCIDENT_REGRESSION_LOOP.md",
+    "verification/registry/goldenPaths.json",
+    "verification/registry/invariants.json",
+    "verification/registry/regressions.json",
+    "verification/formal/specMapping.json",
+    "verification/mutation/targets.json",
+    "verification/performance/budgets.json",
+    "verification/integrity/baseline.json",
+    "scripts/validateVerificationRegistry.mjs",
+    "scripts/buildDependencyGraph.mjs",
+    "scripts/checkArchitecture.mjs",
+    "scripts/changeImpact.mjs",
+    "scripts/verifyFormalSpecs.mjs",
+    "scripts/verifyMigrationsStatic.mjs",
+    "scripts/verifyPerformanceBudgets.mjs",
+    "scripts/runMutationTests.mjs",
+    "scripts/checkVerificationIntegrity.mjs",
+    "scripts/generateQualityDashboard.mjs",
+    "scripts/validateWorkflows.mjs"
+  ],
+  "protectedTestDirectories": [
+    "tests/typescript/unit/verification",
+    "tests/typescript/security/goldenPaths",
+    "tests/typescript/contract/interoperability",
+    "tests/typescript/fuzz/api"
+  ],
+  "claudeMdPreservedLines": [
+    "# CLAUDE.md",
+    "## Ponytail and code-review-graph",
+    "- Load the `ponytail` skill at the start of every coding task and follow it: make the smallest change that fully solves the task. Where it conflicts with the rest of this repository's instructions, those instructions win.",
+    "- Use the code-review-graph MCP tools before Grep, Glob or Read to find code, callers, tests and the blast radius of a change. Cloud sessions build the graph in the background at startup, so until `uvx code-review-graph status --json` reports `\"build_incomplete\": false`, an empty result does not prove the code is absent."
+  ],
+  "agentsMdRequiredSections": [
+    "## Mandatory Golden Path Protection and Regression Verification",
+    "### Authoritative Verification Sources of Truth",
+    "### Mandatory Pre-Implementation Workflow",
+    "### Mandatory Implementation Requirements",
+    "### Mandatory Post-Implementation Workflow",
+    "### Protected Verification Files",
+    "### Prohibited Agent Behavior",
+    "verification/registry/goldenPaths.json",
+    "verification/registry/invariants.json",
+    "scripts/changeImpact.mjs",
+    "scripts/checkVerificationIntegrity.mjs",
+    ".claude/CLAUDE.md",
+    "Skip required verification or disable failing tests",
+    "Remove, shorten, or ignore existing instructions"
+  ],
+  "requiredWorkflowSnippets": {
+    ".github/workflows/verification.yml": [
+      "validateVerificationRegistry.mjs",
+      "buildDependencyGraph.mjs --check",
+      "checkArchitecture.mjs",
+      "verifyFormalSpecs.mjs",
+      "verifyMigrationsStatic.mjs",
+      "verifyPerformanceBudgets.mjs",
+      "checkVerificationIntegrity.mjs",
+      "changeImpact.mjs"
+    ],
+    ".github/workflows/test.yml": [
+      "validateWorkflows.mjs",
+      "runPythonTests.mjs",
+      "runGoTests.mjs"
+    ]
+  }
+}
