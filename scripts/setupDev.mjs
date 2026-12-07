@@ -35,6 +35,7 @@ function run(command, args, options = {}) {
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
+run(process.execPath, ['scripts/checkToolchain.mjs'])
 run('pnpm', ['install', '--frozen-lockfile'], { shell: isWindows })
 run('git', ['config', 'core.hooksPath', '.githooks'])
 run('go', ['mod', 'download'])
@@ -45,7 +46,7 @@ if (!existsSync(venvPython)) {
 
 run(venvPython, ['-m', 'pip', 'install', '--require-hashes', '--requirement', 'scripts/pythonTestRequirements.lock'])
 run(venvPython, ['-m', 'pip', 'install', '--require-hashes', '--requirement', 'scripts/pythonStyleRequirements.lock'])
-run(venvPython, ['-m', 'pip', 'install', ...editablePackages.flatMap((path) => ['-e', path])])
+run(venvPython, ['-m', 'pip', 'install', '--no-deps', '--no-build-isolation', ...editablePackages.flatMap((path) => ['-e', path])])
 
 const activate = isWindows ? `${venvDir}\\Scripts\\Activate.ps1` : `. ${venvDir}/bin/activate`
 console.log(`Developer environment ready. Activate Python with: ${activate}`)

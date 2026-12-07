@@ -5,7 +5,7 @@
 // Runs the Go test suite with race detection, staged source-package tests, and optional merged coverage output.
 
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -41,6 +41,8 @@ const COVERPKG = [
   'github.com/garudex-labs/caracal/packages/revocation/go',
   'github.com/garudex-labs/caracal/packages/identity/go',
   'github.com/garudex-labs/caracal/packages/adapters/nethttp/go',
+  'github.com/garudex-labs/caracal/sts/...',
+  'github.com/garudex-labs/caracal/gateway/...',
 ].join(',')
 
 function runStatus(command, args) {
@@ -118,25 +120,68 @@ function runWithStagedSourceTests(args) {
   if (status !== 0) process.exit(status)
 }
 
+// Both runs instrument some of the same packages. Appending their profiles
+// duplicates blocks and makes the uploaded report parser-dependent. Merge by
+// source location instead, preserving hits from either suite and detecting a
+// mismatched instrumented build rather than silently publishing bad coverage.
+function mergeCoverageProfiles(paths) {
+  let mode
+  const blocks = new Map()
+  for (const path of paths) {
+    const [header, ...lines] = readFileSync(path, 'utf8').trimEnd().split('\n')
+    if (!/^mode: (atomic|count|set)$/.test(header) || (mode && mode !== header)) {
+      throw new Error(`incompatible Go coverage mode in ${path}: ${header}`)
+    }
+    mode = header
+    for (const line of lines) {
+      const match = /^(\S+:\d+\.\d+,\d+\.\d+) (\d+) (\d+)$/.exec(line)
+      if (!match) throw new Error(`invalid Go coverage block in ${path}: ${line}`)
+      const [, location, statements, hits] = match
+      const previous = blocks.get(location)
+      if (previous && previous.statements !== statements) {
+        throw new Error(`mismatched Go coverage block at ${location}`)
+      }
+      blocks.set(location, { statements, hits: Number(previous?.hits ?? 0) + Number(hits) })
+    }
+  }
+  return `${mode}\n${[...blocks].map(([location, { statements, hits }]) => `${location} ${statements} ${hits}`).join('\n')}\n`
+}
+
 const mode = process.argv[2] ?? ''
+// Go's result cache cannot observe PostgreSQL state behind an unchanged DSN.
+// A live database run must actually execute its recovery/invariant assertions.
+const liveTestArgs = process.env.CARACAL_TEST_DATABASE_URL ? ['-count=1'] : []
 
 if (mode === '--vet') {
   runWithStagedSourceTests(['vet', ...GO_PKGS])
 } else if (mode === '--coverage') {
   const race = raceArgs()
   mkdirSync(join(root, 'coverage', 'go'), { recursive: true })
-  runWithStagedSourceTests(['test', ...race, '-covermode=atomic', '-coverprofile=coverage/go/coverage.out', ...GO_PKGS])
-  run('go', ['test', ...race, '-covermode=atomic', `-coverpkg=${COVERPKG}`, '-coverprofile=coverage/go/tests.out', ...TEST_DIRS])
-  const merged = readFileSync(join(root, 'coverage', 'go', 'tests.out'), 'utf8')
-    .split('\n')
-    .slice(1)
-    .join('\n')
-  appendFileSync(join(root, 'coverage', 'go', 'coverage.out'), merged)
+  runWithStagedSourceTests([
+    'test',
+    ...race,
+    ...liveTestArgs,
+    '-covermode=atomic',
+    `-coverpkg=${COVERPKG}`,
+    '-coverprofile=coverage/go/coverage.out',
+    ...GO_PKGS,
+  ])
+  run('go', [
+    'test',
+    ...race,
+    ...liveTestArgs,
+    '-covermode=atomic',
+    `-coverpkg=${COVERPKG}`,
+    '-coverprofile=coverage/go/tests.out',
+    ...TEST_DIRS,
+  ])
+  const output = join(root, 'coverage', 'go', 'coverage.out')
+  writeFileSync(output, mergeCoverageProfiles([output, join(root, 'coverage', 'go', 'tests.out')]))
   run('go', ['tool', 'cover', '-func=coverage/go/coverage.out'])
 } else if (mode === '') {
   const race = raceArgs()
-  runWithStagedSourceTests(['test', ...race, ...GO_PKGS])
-  run('go', ['test', ...race, ...TEST_DIRS])
+  runWithStagedSourceTests(['test', ...race, ...liveTestArgs, ...GO_PKGS])
+  run('go', ['test', ...race, ...liveTestArgs, ...TEST_DIRS])
 } else {
   process.stderr.write('usage: node scripts/runGoTests.mjs [--coverage|--vet]\n')
   process.exit(2)

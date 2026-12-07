@@ -27,6 +27,14 @@ function buildApp(scopes = ['coordinator.admin'], clientId = 'app-1') {
     }
   })
   app.register(invocationsRoutes, { prefix: '/v1' })
+  const mockConnectOnce = db.connect.mockResolvedValueOnce.bind(db.connect)
+  db.connect.mockResolvedValueOnce = ((client: { query: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn> }) =>
+    mockConnectOnce({
+      ...client,
+      query: vi.fn((sql: string, ...args: unknown[]) =>
+        sql.includes("set_config('caracal.zone_id'") ? Promise.resolve({ rows: [] }) : client.query(sql, ...args),
+      ),
+    })) as typeof db.connect.mockResolvedValueOnce
   return { app, db }
 }
 
@@ -134,7 +142,9 @@ describe('POST /v1/zones/:zoneId/invocations', () => {
       query: vi.fn(async (sql: string) => {
         if (sql.includes('FROM agent_services')) return { rows: [{ application_id: 'app-1' }] }
         if (sql.includes('SELECT request_digest')) {
-          return { rows: [{ request_digest: digest, response_status: 201, response_json: existing, resource_id: 'inv-existing' }] }
+          return {
+            rows: [{ live: true, request_digest: digest, response_status: 201, response_json: existing, resource_id: 'inv-existing' }],
+          }
         }
         return { rows: [], rowCount: 0 }
       }),
@@ -164,7 +174,9 @@ describe('POST /v1/zones/:zoneId/invocations', () => {
       query: vi.fn(async (sql: string) => {
         if (sql.includes('FROM agent_services')) return { rows: [{ application_id: 'app-1' }] }
         if (sql.includes('SELECT request_digest')) {
-          return { rows: [{ request_digest: Buffer.alloc(32, 3), response_status: 201, response_json: {}, resource_id: 'inv-1' }] }
+          return {
+            rows: [{ live: true, request_digest: Buffer.alloc(32, 3), response_status: 201, response_json: {}, resource_id: 'inv-1' }],
+          }
         }
         return { rows: [], rowCount: 0 }
       }),
