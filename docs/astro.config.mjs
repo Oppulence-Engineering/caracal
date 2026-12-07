@@ -201,6 +201,7 @@ export default defineConfig({
                 { label: 'Test Caracal Integrations', link: '/guides/testing/' },
                 { label: 'Govern Agent Frameworks', link: '/guides/frameworks/' },
                 { label: 'Run an Agent with caracal run', link: '/guides/runtime-run/' },
+                { label: 'Launch a Coding Agent with caracal launch', link: '/guides/runtime-launch/' },
               ],
             },
             {
@@ -522,6 +523,7 @@ export default defineConfig({
                 { label: 'Map the System', link: '/architecture/system-topology/' },
                 { label: 'Exchange Tokens', link: '/architecture/token-exchange-flow/' },
                 { label: 'Coordinate Sessions', link: '/architecture/delegation-flow/' },
+                { label: 'Govern Agent Runtimes', link: '/architecture/agent-runtime/' },
               ],
             },
             {

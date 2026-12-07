@@ -56,11 +56,12 @@
     "@caracalai/admin": "workspace:*",
     "@caracalai/core": "workspace:*",
     "@caracalai/server-core": "workspace:*",
-    "@caracalai/oauth": "workspace:*"
+    "@caracalai/oauth": "workspace:*",
+    "@caracalai/sdk": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.6.6",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   }
 }
